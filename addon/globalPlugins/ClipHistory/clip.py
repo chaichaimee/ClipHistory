@@ -24,6 +24,8 @@ log = logging.getLogger(__name__)
 MAX_HISTORY_ITEMS = 500
 SAVE_DEBOUNCE_MS = 500
 COMPARE_CHUNK_BYTES = 64 * 1024
+SEARCH_FILTER_DELAY_MS = 120
+SEARCH_COUNT_DELAY_MS = 600
 
 
 def _files_identical(first_path, second_path):
@@ -354,6 +356,11 @@ class ClipHistoryDialog(wx.Dialog):
 						 style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER | wx.STAY_ON_TOP)
 		self.manager = manager
 		self.plugin = plugin
+		self._fold_cache = {}
+		self._filter_timer = None
+		self._count_timer = None
+		self._count_announced = False
+		self._closing = False
 		self.init_ui()
 		self.update_list()
 		self.Centre()
@@ -364,6 +371,13 @@ class ClipHistoryDialog(wx.Dialog):
 	def init_ui(self):
 		panel = wx.Panel(self)
 		sizer = wx.BoxSizer(wx.VERTICAL)
+
+		search_label = wx.StaticText(panel, label=_("&Search:"))
+		sizer.Add(search_label, 0, wx.LEFT | wx.RIGHT | wx.TOP, 5)
+		self.search_ctrl = wx.TextCtrl(panel, style=wx.TE_PROCESS_ENTER)
+		self.search_ctrl.Bind(wx.EVT_TEXT, self.on_search_text)
+		self.search_ctrl.Bind(wx.EVT_TEXT_ENTER, self.on_search_enter)
+		sizer.Add(self.search_ctrl, 0, wx.EXPAND | wx.ALL, 5)
 
 		self.list_ctrl = wx.ListCtrl(panel, style=wx.LC_REPORT | wx.LC_SINGLE_SEL)
 		self.list_ctrl.InsertColumn(0, _("Text"), width=550)
@@ -388,10 +402,31 @@ class ClipHistoryDialog(wx.Dialog):
 		self.list_ctrl.Bind(wx.EVT_CONTEXT_MENU, self.on_context_menu)
 		self.list_ctrl.Bind(wx.EVT_LIST_ITEM_ACTIVATED, self.on_activate)
 
-	def update_list(self):
-		selected_data_idx = self.get_selected_index()
+	def _folded(self, text):
+		folded = self._fold_cache.get(text)
+		if folded is None:
+			folded = text.casefold()
+			self._fold_cache[text] = folded
+		return folded
+
+	def _item_matches(self, item, folded_query):
+		if folded_query in self._folded(item["text"]):
+			return True
+		if item.get("pinned") and item.get("display_name"):
+			return folded_query in item["display_name"].casefold()
+		return False
+
+	def _is_filtering(self):
+		return bool(self.search_ctrl.GetValue().strip())
+
+	def update_list(self, keep_selection=True):
+		selected_data_idx = self.get_selected_index() if keep_selection else None
+		query = self.search_ctrl.GetValue()
+		folded_query = query.casefold() if query.strip() else ""
 		self.list_ctrl.DeleteAllItems()
-		for idx, item in enumerate(self.manager.items):
+		for idx, item in enumerate(list(self.manager.items)):
+			if folded_query and not self._item_matches(item, folded_query):
+				continue
 			if item.get("pinned") and item.get("display_name"):
 				display_name = item["display_name"]
 				char_count = len(item['text'])
@@ -404,19 +439,92 @@ class ClipHistoryDialog(wx.Dialog):
 			list_idx = self.list_ctrl.InsertItem(self.list_ctrl.GetItemCount(), display_text)
 			self.list_ctrl.SetItemData(list_idx, idx)
 
-		if selected_data_idx is not None and selected_data_idx < len(self.manager.items):
+		restored = False
+		if selected_data_idx is not None:
 			for pos in range(self.list_ctrl.GetItemCount()):
 				if self.list_ctrl.GetItemData(pos) == selected_data_idx:
 					self.list_ctrl.Select(pos)
 					self.list_ctrl.Focus(pos)
 					self.list_ctrl.EnsureVisible(pos)
+					restored = True
 					break
-		elif self.list_ctrl.GetItemCount() > 0:
+		if not restored and self.list_ctrl.GetItemCount() > 0:
 			self.list_ctrl.Select(0)
 			self.list_ctrl.Focus(0)
+		return self.list_ctrl.GetItemCount()
+
+	def _stop_search_timers(self):
+		if self._filter_timer is not None:
+			self._filter_timer.Stop()
+			self._filter_timer = None
+		if self._count_timer is not None:
+			self._count_timer.Stop()
+			self._count_timer = None
+
+	def _apply_search(self):
+		self._filter_timer = None
+		if self._closing:
+			return
+		self.update_list(keep_selection=False)
+
+	def _flush_search(self):
+		if self._filter_timer is None:
+			return
+		self._filter_timer.Stop()
+		self._apply_search()
+
+	def _count_message(self, count):
+		if count == 0:
+			return _("No matches")
+		if count == 1:
+			return _("1 match")
+		return _("{count} matches").format(count=count)
+
+	def _announce_count(self):
+		self._count_timer = None
+		if self._closing or not self._is_filtering():
+			return
+		self._flush_search()
+		ui.message(self._count_message(self.list_ctrl.GetItemCount()))
+
+	def on_search_text(self, event):
+		event.Skip()
+		if self._closing:
+			return
+		if self._filter_timer is not None:
+			self._filter_timer.Stop()
+		self._filter_timer = wx.CallLater(SEARCH_FILTER_DELAY_MS, self._apply_search)
+		if not self._is_filtering():
+			# Re-arm the one-time count announcement for the next first letter
+			self._count_announced = False
+			if self._count_timer is not None:
+				self._count_timer.Stop()
+				self._count_timer = None
+			return
+		if self._count_announced:
+			return
+		self._count_announced = True
+		self._count_timer = wx.CallLater(SEARCH_COUNT_DELAY_MS, self._announce_count)
+
+	def on_search_enter(self, event):
+		self._stop_search_timers()
+		self.update_list(keep_selection=False)
+		if self.list_ctrl.GetItemCount() == 0:
+			ui.message(_("No matches"))
+			return
+		self.on_activate(event)
+
+	def clear_search(self):
+		self._stop_search_timers()
+		self._count_announced = False
+		self.search_ctrl.ChangeValue("")
+		self.update_list()
+		self.list_ctrl.SetFocus()
+		core.callLater(150, ui.message, _("Full list"))
 
 	def on_show(self, event):
 		if event.IsShown():
+			self.list_ctrl.SetFocus()
 			wx.CallAfter(self._focus_first_item)
 		event.Skip()
 
@@ -591,14 +699,16 @@ class ClipHistoryDialog(wx.Dialog):
 			is_pinned = self.manager.items[idx].get("pinned", False)
 			pin_label = _("Unpin") if is_pinned else _("Pin")
 			pin_item = menu.Append(wx.ID_ANY, pin_label)
-			move_up_item = menu.Append(wx.ID_ANY, _("Move Up"))
-			move_down_item = menu.Append(wx.ID_ANY, _("Move Down"))
+			# Reordering inside a filtered view would swap with hidden neighbours
+			if not self._is_filtering():
+				move_up_item = menu.Append(wx.ID_ANY, _("Move Up"))
+				move_down_item = menu.Append(wx.ID_ANY, _("Move Down"))
+				self.Bind(wx.EVT_MENU, self.on_move_up, move_up_item)
+				self.Bind(wx.EVT_MENU, self.on_move_down, move_down_item)
 			edit_item = menu.Append(wx.ID_ANY, _("Edit"))
 			delete_item = menu.Append(wx.ID_ANY, _("Delete"))
 
 			self.Bind(wx.EVT_MENU, self.on_pin, pin_item)
-			self.Bind(wx.EVT_MENU, self.on_move_up, move_up_item)
-			self.Bind(wx.EVT_MENU, self.on_move_down, move_down_item)
 			self.Bind(wx.EVT_MENU, self.on_edit, edit_item)
 			self.Bind(wx.EVT_MENU, self.on_delete, delete_item)
 
@@ -614,12 +724,17 @@ class ClipHistoryDialog(wx.Dialog):
 
 	def on_char(self, event):
 		key = event.GetKeyCode()
-		if key == wx.WXK_DELETE:
+		if key == wx.WXK_DELETE and wx.Window.FindFocus() is not self.search_ctrl:
 			self.on_delete(event)
 		elif key == wx.WXK_ESCAPE:
-			self.Close()
+			if self.search_ctrl.GetValue():
+				self.clear_search()
+			else:
+				self.Close()
 		else:
 			event.Skip()
 
 	def on_close(self, event):
+		self._closing = True
+		self._stop_search_timers()
 		self.Destroy()

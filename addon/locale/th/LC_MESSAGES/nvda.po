@@ -1,8 +1,8 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: ClipHistory 2026.12.0\n"
+"Project-Id-Version: ClipHistory 2026.12.1\n"
 "Report-Msgid-Bugs-To: chaicm75@gmail.com\n"
-"POT-Creation-Date: 2026-11-30 08:06+0700\n"
+"POT-Creation-Date: 2026-11-30 14:58+0700\n"
 "PO-Revision-Date: \n"
 "Last-Translator: chaiBot and Malee Yamazaki\n"
 "Language-Team: Thai\n"
@@ -12,27 +12,35 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: ChaiBot Addon\n"
 
-#: clip.py:323
+#: clip.py:325
 msgid "&Cancel"
 msgstr "&ยกเลิก"
 
-#: clip.py:380
+#: clip.py:394
 msgid "&Close"
 msgstr "&ปิด"
 
-#: clip.py:322
+#: clip.py:324
 msgid "&OK"
 msgstr "&ตกลง"
 
-#: clip.py:378
+#: clip.py:392
 msgid "&Paste"
 msgstr "&วาง"
 
-#: clip.py:605
+#: clip.py:375
+msgid "&Search:"
+msgstr "ค้นหา (&S):"
+
+#: clip.py:480
+msgid "1 match"
+msgstr "พบ 1 รายการ"
+
+#: clip.py:715
 msgid "Clear All"
 msgstr "ล้างทั้งหมด"
 
-#: clip.py:583
+#: clip.py:691
 msgid "Cleared all non-pinned items"
 msgstr "ล้างรายการที่ไม่ได้ปักหมุดทั้งหมดแล้ว"
 
@@ -40,63 +48,67 @@ msgstr "ล้างรายการที่ไม่ได้ปักหม
 msgid "Cleared {count} items"
 msgstr "ล้างรายการ {count} รายการแล้ว"
 
-#: clip.py:353
+#: clip.py:355
 msgid "Clip History"
 msgstr "ประวัติคลิปบอร์ด"
 
-#: clip.py:481
+#: clip.py:589
 msgid "Could not load the item to the clipboard"
 msgstr "ไม่สามารถโหลดรายการไปยังคลิปบอร์ดได้"
 
-#: clip.py:597
+#: clip.py:709
 msgid "Delete"
 msgstr "ลบ"
 
-#: clip.py:513
+#: clip.py:621
 msgid "Deleted"
 msgstr "ลบแล้ว"
 
-#: clip.py:305
+#: clip.py:307
 msgid "Display name (optional):"
 msgstr "ชื่อที่แสดง (เลือกได้):"
 
-#: clip.py:596
+#: clip.py:708
 msgid "Edit"
 msgstr "แก้ไข"
 
-#: clip.py:524
+#: clip.py:632
 msgid "Edit Item"
 msgstr "แก้ไขรายการ"
 
-#: clip.py:372
+#: clip.py:386
 msgid "Enter key &loads clipboard without pasting"
 msgstr "กดปุ่ม Enter โหลดเนื้อหาในคลิปบอร์ดโดยไม่วาง"
 
-#: clip.py:536
+#: clip.py:523
+msgid "Full list"
+msgstr "รายการทั้งหมด"
+
+#: clip.py:644
 msgid "Item edited"
 msgstr "แก้ไขรายการแล้ว"
 
-#: clip.py:609
+#: clip.py:719
 msgid "Load to Clipboard (no paste)"
 msgstr "โหลดไปยังคลิปบอร์ด (ไม่ต้องวาง)"
 
-#: clip.py:485
+#: clip.py:593
 msgid "Loaded to clipboard"
 msgstr "คัดลอกไปยังคลิปบอร์ดแล้ว"
 
-#: clip.py:595
+#: clip.py:705
 msgid "Move Down"
 msgstr "ย้ายลง"
 
-#: clip.py:594
+#: clip.py:704
 msgid "Move Up"
 msgstr "ย้ายขึ้น"
 
-#: clip.py:572
+#: clip.py:680
 msgid "Moved down"
 msgstr "ย้ายลงแล้ว"
 
-#: clip.py:560
+#: clip.py:668
 msgid "Moved up"
 msgstr "ย้ายขึ้นแล้ว"
 
@@ -104,38 +116,47 @@ msgstr "ย้ายขึ้นแล้ว"
 msgid "No items to clear"
 msgstr "ไม่มีรายการให้ล้าง"
 
+#: clip.py:478
+#: clip.py:513
+msgid "No matches"
+msgstr "ไม่พบรายการ"
+
 #: clipCore.py:292
 msgid "Opens clip history (single) clears all (double)"
 msgstr "เปิดประวัติคลิป (คลิกเดียว) ล้างทั้งหมด (ดับเบิลคลิก)"
 
-#: clip.py:493
+#: clip.py:601
 msgid "Paste"
 msgstr "วาง"
 
-#: clip.py:505
+#: clip.py:613
 msgid "Pasted"
 msgstr "วางแล้ว"
 
-#: clip.py:592
+#: clip.py:700
 msgid "Pin"
 msgstr "ปักหมุด"
 
-#: clip.py:548
+#: clip.py:656
 msgid "Pinned"
 msgstr "ปักหมุดแล้ว"
 
-#: clip.py:369
+#: clip.py:383
 msgid "Text"
 msgstr "ข้อความ"
 
-#: clip.py:313
+#: clip.py:315
 msgid "Text content:"
 msgstr "เนื้อหาข้อความ:"
 
-#: clip.py:592
+#: clip.py:700
 msgid "Unpin"
 msgstr "เลิกปักหมุด"
 
-#: clip.py:548
+#: clip.py:656
 msgid "Unpinned"
 msgstr "เลิกปักหมุดแล้ว"
+
+#: clip.py:481
+msgid "{count} matches"
+msgstr "พบ {count} รายการที่ตรงกัน"

@@ -1,8 +1,8 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: ClipHistory 2026.12.0\n"
+"Project-Id-Version: ClipHistory 2026.12.1\n"
 "Report-Msgid-Bugs-To: chaicm75@gmail.com\n"
-"POT-Creation-Date: 2026-11-30 08:06+0700\n"
+"POT-Creation-Date: 2026-11-30 14:58+0700\n"
 "PO-Revision-Date: \n"
 "Last-Translator: chaiBot and Malee Yamazaki\n"
 "Language-Team: Ukrainian\n"
@@ -12,27 +12,35 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: ChaiBot Addon\n"
 
-#: clip.py:323
+#: clip.py:325
 msgid "&Cancel"
 msgstr "&Скасувати"
 
-#: clip.py:380
+#: clip.py:394
 msgid "&Close"
 msgstr "&Закрити"
 
-#: clip.py:322
+#: clip.py:324
 msgid "&OK"
 msgstr "&ОК"
 
-#: clip.py:378
+#: clip.py:392
 msgid "&Paste"
 msgstr "&Вставити"
 
-#: clip.py:605
+#: clip.py:375
+msgid "&Search:"
+msgstr "По&шук:"
+
+#: clip.py:480
+msgid "1 match"
+msgstr "1 збіг"
+
+#: clip.py:715
 msgid "Clear All"
 msgstr "Очистити все"
 
-#: clip.py:583
+#: clip.py:691
 msgid "Cleared all non-pinned items"
 msgstr "Очищено всі незакріплені елементи"
 
@@ -40,63 +48,67 @@ msgstr "Очищено всі незакріплені елементи"
 msgid "Cleared {count} items"
 msgstr "Очищено {count} елементів"
 
-#: clip.py:353
+#: clip.py:355
 msgid "Clip History"
 msgstr "Історія буфера обміну"
 
-#: clip.py:481
+#: clip.py:589
 msgid "Could not load the item to the clipboard"
 msgstr "Не вдалося завантажити елемент до буфера обміну"
 
-#: clip.py:597
+#: clip.py:709
 msgid "Delete"
 msgstr "Видалити"
 
-#: clip.py:513
+#: clip.py:621
 msgid "Deleted"
 msgstr "Видалено"
 
-#: clip.py:305
+#: clip.py:307
 msgid "Display name (optional):"
 msgstr "Відображуване ім'я (необов'язково):"
 
-#: clip.py:596
+#: clip.py:708
 msgid "Edit"
 msgstr "Редагувати"
 
-#: clip.py:524
+#: clip.py:632
 msgid "Edit Item"
 msgstr "Редагувати елемент"
 
-#: clip.py:372
+#: clip.py:386
 msgid "Enter key &loads clipboard without pasting"
 msgstr "Клавіша Enter &завантажує буфер обміну без вставлення"
 
-#: clip.py:536
+#: clip.py:523
+msgid "Full list"
+msgstr "Повний список"
+
+#: clip.py:644
 msgid "Item edited"
 msgstr "Елемент відредаговано"
 
-#: clip.py:609
+#: clip.py:719
 msgid "Load to Clipboard (no paste)"
 msgstr "Завантажити до буфера обміну (без вставлення)"
 
-#: clip.py:485
+#: clip.py:593
 msgid "Loaded to clipboard"
 msgstr "Завантажено до буфера обміну"
 
-#: clip.py:595
+#: clip.py:705
 msgid "Move Down"
 msgstr "Перемістити вниз"
 
-#: clip.py:594
+#: clip.py:704
 msgid "Move Up"
 msgstr "Перемістити вгору"
 
-#: clip.py:572
+#: clip.py:680
 msgid "Moved down"
 msgstr "Переміщено вниз"
 
-#: clip.py:560
+#: clip.py:668
 msgid "Moved up"
 msgstr "Переміщено вгору"
 
@@ -104,38 +116,47 @@ msgstr "Переміщено вгору"
 msgid "No items to clear"
 msgstr "Немає елементів для очищення"
 
+#: clip.py:478
+#: clip.py:513
+msgid "No matches"
+msgstr "Немає збігів"
+
 #: clipCore.py:292
 msgid "Opens clip history (single) clears all (double)"
 msgstr "Відкрити історію (одинарний) очистити все (подвійний)"
 
-#: clip.py:493
+#: clip.py:601
 msgid "Paste"
 msgstr "Вставити"
 
-#: clip.py:505
+#: clip.py:613
 msgid "Pasted"
 msgstr "Вставлено"
 
-#: clip.py:592
+#: clip.py:700
 msgid "Pin"
 msgstr "Закріпити"
 
-#: clip.py:548
+#: clip.py:656
 msgid "Pinned"
 msgstr "Закріплено"
 
-#: clip.py:369
+#: clip.py:383
 msgid "Text"
 msgstr "Текст"
 
-#: clip.py:313
+#: clip.py:315
 msgid "Text content:"
 msgstr "Текстовий вміст:"
 
-#: clip.py:592
+#: clip.py:700
 msgid "Unpin"
 msgstr "Відкріпити"
 
-#: clip.py:548
+#: clip.py:656
 msgid "Unpinned"
 msgstr "Відкріплено"
+
+#: clip.py:481
+msgid "{count} matches"
+msgstr "Збігів: {count}"
