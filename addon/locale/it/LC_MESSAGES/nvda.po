@@ -1,8 +1,8 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: ClipHistory 2026.11.3\n"
+"Project-Id-Version: ClipHistory 2026.12.0\n"
 "Report-Msgid-Bugs-To: chaicm75@gmail.com\n"
-"POT-Creation-Date: 2026-11-19 09:37+0700\n"
+"POT-Creation-Date: 2026-11-30 08:06+0700\n"
 "PO-Revision-Date: \n"
 "Last-Translator: chaiBot and Malee Yamazaki\n"
 "Language-Team: Italian\n"
@@ -36,7 +36,7 @@ msgstr "Cancella tutto"
 msgid "Cleared all non-pinned items"
 msgstr "Cancellati tutti gli elementi non bloccati"
 
-#: clipCore.py:238
+#: clipCore.py:255
 msgid "Cleared {count} items"
 msgstr "{count} elementi cancellati"
 
@@ -100,11 +100,11 @@ msgstr "Spostato giù"
 msgid "Moved up"
 msgstr "Spostato su"
 
-#: clipCore.py:236
+#: clipCore.py:253
 msgid "No items to clear"
 msgstr "Nessun elemento da cancellare"
 
-#: clipCore.py:275
+#: clipCore.py:292
 msgid "Opens clip history (single) clears all (double)"
 msgstr "Apre la cronologia (singolo) cancella tutto (doppio)"
 

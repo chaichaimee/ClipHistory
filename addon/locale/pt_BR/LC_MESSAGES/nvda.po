@@ -1,8 +1,8 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: ClipHistory 2026.11.3\n"
+"Project-Id-Version: ClipHistory 2026.12.0\n"
 "Report-Msgid-Bugs-To: chaicm75@gmail.com\n"
-"POT-Creation-Date: 2026-11-19 09:37+0700\n"
+"POT-Creation-Date: 2026-11-30 08:06+0700\n"
 "PO-Revision-Date: \n"
 "Last-Translator: chaiBot and Malee Yamazaki\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -36,7 +36,7 @@ msgstr "Limpar tudo"
 msgid "Cleared all non-pinned items"
 msgstr "Limpos todos os itens não fixados"
 
-#: clipCore.py:238
+#: clipCore.py:255
 msgid "Cleared {count} items"
 msgstr "{count} itens limpos"
 
@@ -100,11 +100,11 @@ msgstr "Movido para baixo"
 msgid "Moved up"
 msgstr "Movido para cima"
 
-#: clipCore.py:236
+#: clipCore.py:253
 msgid "No items to clear"
 msgstr "Sem itens para limpar"
 
-#: clipCore.py:275
+#: clipCore.py:292
 msgid "Opens clip history (single) clears all (double)"
 msgstr "Abre o histórico (clique único) limpa tudo (clique duplo)"
 

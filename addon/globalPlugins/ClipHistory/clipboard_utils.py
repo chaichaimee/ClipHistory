@@ -5,6 +5,7 @@ from ctypes import wintypes
 import logging
 import hashlib
 import re
+import time
 import html as html_lib
 import addonHandler
 
@@ -17,6 +18,8 @@ kernel32 = ctypes.windll.kernel32
 CF_UNICODETEXT = 13
 _HTML_FORMAT_ID = None
 MAX_CLIPBOARD_SIZE = 5 * 1024 * 1024
+OPEN_CLIPBOARD_ATTEMPTS = 6
+OPEN_CLIPBOARD_DELAY_SECONDS = 0.01
 _HTML_TAG_RE = re.compile(r"<[^>]+>")
 _HTML_NOISE_RE = re.compile(r"<!--.*?-->|<(style|script)\b[^>]*>.*?</\1>", re.IGNORECASE | re.DOTALL)
 
@@ -44,6 +47,16 @@ user32.SetClipboardData.restype = wintypes.HANDLE
 user32.RegisterClipboardFormatW.argtypes = [wintypes.LPCWSTR]
 user32.RegisterClipboardFormatW.restype = wintypes.UINT
 
+class ClipboardBusyError(Exception):
+	pass
+
+def _open_clipboard_with_retry():
+	for attempt in range(OPEN_CLIPBOARD_ATTEMPTS):
+		if user32.OpenClipboard(0):
+			return True
+		time.sleep(OPEN_CLIPBOARD_DELAY_SECONDS)
+	return False
+
 def _get_html_format_id():
 	global _HTML_FORMAT_ID
 	if _HTML_FORMAT_ID is None:
@@ -69,6 +82,9 @@ def _read_unicode_text(handle):
 	try:
 		num_chars = size // 2
 		text = ctypes.wstring_at(ptr, num_chars)
+		terminatorIndex = text.find("\x00")
+		if terminatorIndex != -1:
+			text = text[:terminatorIndex]
 		return text
 	except Exception as e:
 		log.warning(f"Error reading CF_UNICODETEXT: {e}")
@@ -137,9 +153,9 @@ def html_to_text(fragment_html):
 		return None
 
 def get_clipboard_data():
-	if not user32.OpenClipboard(0):
-		log.debug("Failed to open clipboard")
-		return None
+	if not _open_clipboard_with_retry():
+		log.debug("Clipboard is busy, caller should retry")
+		raise ClipboardBusyError()
 
 	result = {'text': None, 'html': None}
 	try:

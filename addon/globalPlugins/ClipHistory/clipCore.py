@@ -22,6 +22,8 @@ addonHandler.initTranslation()
 log = logging.getLogger(__name__)
 
 WM_CLIPBOARDUPDATE = 0x031D
+CLIPBOARD_RETRY_LIMIT = 4
+CLIPBOARD_RETRY_DELAY_MS = 60
 
 WNDPROC = ctypes.WINFUNCTYPE(
 	ctypes.c_int,
@@ -56,8 +58,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			self.dialog = None
 			self._clipboard_listener_disabled = False
 			self._disable_timer = None
-			self._last_clipboard_process_time = 0
-			self._clipboard_throttle_ms = 50
+			self._clipboardRetryTimer = None
 
 			self._setup_api_types()
 
@@ -145,24 +146,36 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 	def _on_clipboard_update(self):
 		if self._clipboard_listener_disabled:
 			return
+		if self._clipboardRetryTimer and self._clipboardRetryTimer.IsRunning():
+			self._clipboardRetryTimer.Stop()
+		self._clipboardRetryTimer = None
+		self._captureClipboard(CLIPBOARD_RETRY_LIMIT)
 
-		current_time = time.time() * 1000
-		if current_time - self._last_clipboard_process_time < self._clipboard_throttle_ms:
+	def _retryCapture(self, attemptsLeft):
+		self._clipboardRetryTimer = None
+		if self._clipboard_listener_disabled:
 			return
-		self._last_clipboard_process_time = current_time
+		self._captureClipboard(attemptsLeft)
 
+	def _captureClipboard(self, attemptsLeft):
 		try:
 			data = clipboard_utils.get_clipboard_data()
-			if not data:
+		except clipboard_utils.ClipboardBusyError:
+			if attemptsLeft <= 0:
+				log.warning("Clipboard stayed locked by another application, item skipped")
 				return
+			self._clipboardRetryTimer = core.callLater(
+				CLIPBOARD_RETRY_DELAY_MS, self._retryCapture, attemptsLeft - 1
+			)
+			return
+		except Exception as e:
+			log.warning(f"Clipboard update error: {e}")
+			return
+		if not data:
+			return
+		try:
 			text = data.get('text')
 			if not text and data.get('html'):
-				# Some sources (e.g. a website's "Copy" button on a code
-				# block, confirmed with a PowerShell/cmd snippet) only
-				# populate the HTML clipboard format and never set
-				# CF_UNICODETEXT, so the item was silently skipped by the
-				# text-only check below. Derive a plain-text fallback from
-				# the HTML fragment so it still gets captured.
 				text = clipboard_utils.html_to_text(data['html'])
 				data['text'] = text
 			if text and text != self.last_clipboard_text:
@@ -190,6 +203,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		if self._disable_timer and self._disable_timer.IsRunning():
 			self._disable_timer.Stop()
 		self._disable_timer = None
+
+		if self._clipboardRetryTimer and self._clipboardRetryTimer.IsRunning():
+			self._clipboardRetryTimer.Stop()
+		self._clipboardRetryTimer = None
 
 		# Cancel the multi-tap gesture timer. Without this, a windows+v tap
 		# pending at the moment of a reload would fire _execute_tap_action
