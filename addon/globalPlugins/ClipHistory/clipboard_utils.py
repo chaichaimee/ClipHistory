@@ -178,7 +178,10 @@ def _set_unicode_text(text):
 		ctypes.memmove(ptr, text.encode('utf-16-le'), size - 2)
 	finally:
 		kernel32.GlobalUnlock(h_mem)
-	user32.SetClipboardData(CF_UNICODETEXT, h_mem)
+	if not user32.SetClipboardData(CF_UNICODETEXT, h_mem):
+		kernel32.GlobalFree(h_mem)
+		log.warning("SetClipboardData failed for CF_UNICODETEXT (WinError %s)", ctypes.get_last_error())
+		return False
 	return True
 
 def _set_html(html):
@@ -222,14 +225,17 @@ def _set_html(html):
 
 def set_clipboard_data(text, html=None):
 	if not user32.OpenClipboard(0):
+		log.warning("OpenClipboard failed while loading history item (WinError %s)", ctypes.get_last_error())
 		return False
 	try:
-		user32.EmptyClipboard()
+		if not user32.EmptyClipboard():
+			log.warning("EmptyClipboard failed while loading history item (WinError %s)", ctypes.get_last_error())
+			return False
 		success = _set_unicode_text(text)
-		if html:
+		if html and success:
 			_set_html(html)
-	except Exception as e:
-		log.warning(f"Error setting clipboard: {e}")
+	except Exception:
+		log.exception("Error setting clipboard data")
 		success = False
 	finally:
 		user32.CloseClipboard()

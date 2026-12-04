@@ -8,17 +8,22 @@ import ui
 import api
 import core
 import scriptHandler
+import json
 import controlTypes
 import keyboardHandler
 import time
 import logging
 import ctypes
 import ctypes.wintypes
-
-from . import clipboard_utils
-from .clip import ClipHistoryManager, ClipHistoryDialog
+import os
+import nvwave
+import speech
+import textInfos
+from controlTypes import State
 
 addonHandler.initTranslation()
+from . import clipboard_utils
+from .clip import ClipHistoryManager, ClipHistoryDialog, format_item_display_text
 log = logging.getLogger(__name__)
 
 WM_CLIPBOARDUPDATE = 0x031D
@@ -58,6 +63,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			self._disable_timer = None
 			self._last_clipboard_process_time = 0
 			self._clipboard_throttle_ms = 50
+			self._incremental_load_index = 0
 
 			self._setup_api_types()
 
@@ -166,13 +172,163 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 				text = clipboard_utils.html_to_text(data['html'])
 				data['text'] = text
 			if text and text != self.last_clipboard_text:
-				self.manager.add_item(data)
+				was_added = self.manager.add_item(data)
 				self.last_clipboard_text = text
-				log.info(f"New clipboard item captured: {text[:50]}")
+				# log.info(f"New clipboard item captured: {text[:50]}")
+				if was_added:
+					self.play_sound("Added.wav")
+				else:
+					self.play_sound("duplicate.wav")
 				if self.dialog and self.dialog.IsShown():
 					wx.CallAfter(self.dialog.update_list)
 		except Exception as e:
 			log.warning(f"Clipboard update error: {e}")
+
+	def play_sound(self, filename):
+		try:
+			path = os.path.join(os.path.dirname(__file__), filename.lower())
+			nvwave.playWaveFile(path)
+		except Exception:
+			log.warning("Could not play sound %s", filename, exc_info=True)
+
+	def isEditable(self):
+# attempt to determine if pasting will work for the current focus
+		focus = api.getFocusObject()
+		try:
+			focus.makeTextInfo(textInfos.POSITION_CARET)
+			hasCaret = True
+			# log.info("POSITION_CARET text info creation succeeded")
+		except Exception as e:
+			hasCaret = False
+			# log.info("POSITION_CARET text info creation failed: %s", e)
+		
+		states = getattr(focus, "states", set())
+
+		""" diagnostics to help refine editable focus tests:
+		role_value = focus.role
+		try:
+			role_name = controlTypes.Role(role_value).name
+		except (TypeError, ValueError, AttributeError):
+			role_name = repr(role_value)
+		
+		state_names = []
+		for state in states:
+			try:
+				state_names.append(State(state).name)
+			except (TypeError, ValueError, AttributeError):
+				state_names.append(repr(state))
+		log.info(f"window={focus.windowText}")
+		log.info("focus role: %s (raw %r)", role_name, role_value)
+		log.info("focus states: %s (raw %r)", state_names, states)
+		log.info("DOCUMENT=%s; EDITABLETEXT=%s", controlTypes.Role.DOCUMENT.name, controlTypes.Role.EDITABLETEXT.name)
+		log.info("current role matches DOCUMENT/EDITABLETEXT: %s", role_value in (controlTypes.Role.DOCUMENT, controlTypes.Role.EDITABLETEXT))
+		log.info("hasCaret=%s; state includes EDITABLE=%s", hasCaret, State.EDITABLE in states)
+		"""
+
+		if State.READONLY in states:
+			# log.info("Focus is read-only; not editable")
+			return False
+
+		return (
+			focus.role in (controlTypes.Role.EDITABLETEXT, controlTypes.Role.DOCUMENT)
+			or (
+				hasCaret
+				and State.EDITABLE in states
+				)
+		)
+
+	def _release_modifier_keys(self):
+		"""Release held modifier keys in case the target window mixes the trigger gesture with ctrl+v. This was necessary in Notepad++ when the incremental clipboard gesture was customized to include modifiers other than Win."""
+		user32 = ctypes.windll.user32
+		KEYEVENTF_KEYUP = 0x0002
+		for key in (0xA0, 0xA1, 0xA2, 0xA3, 0xA4, 0xA5):
+			user32.keybd_event(key, 0, KEYEVENTF_KEYUP, 0)
+		log.debug("Released Shift, Ctrl, and Alt modifier keys before paste")
+
+	def paste_current_clipboard(self, feedback_text=None):
+		"""Paste the clipboard, plus incremental clipboard announcement if appropriate """
+		if self.isEditable():
+			speech.cancelSpeech()
+			self._release_modifier_keys()
+			try:
+				keyboardHandler.KeyboardInputGesture.fromName("control+v").send()
+				log.debug("Ctrl+V sent via KeyboardInputGesture")
+			except Exception as e:
+				log.warning("KeyboardInputGesture failed: %s; using fallback", e)
+				user32 = ctypes.windll.user32
+				VK_CONTROL = 0x11
+				VK_V = 0x56
+				KEYEVENTF_KEYUP = 0x0002
+				user32.keybd_event(VK_CONTROL, 0, 0, 0)
+				user32.keybd_event(VK_V, 0, 0, 0)
+				user32.keybd_event(VK_V, 0, KEYEVENTF_KEYUP, 0)
+				user32.keybd_event(VK_CONTROL, 0, KEYEVENTF_KEYUP, 0)
+			
+			self.play_sound("pasted.wav")
+			if feedback_text:
+				ui.message(feedback_text)
+		else:
+			self.play_sound("error.wav")
+	
+	def _read_history_item(self, index):
+		"""Read one item from the on-disk history in newest-first order."""
+		try:
+			with open(self.manager.data_path, "r", encoding="utf-8") as history_file:
+				items = json.load(history_file)
+			if not isinstance(items, list):
+				log.warning("Clipboard history has an unexpected format: %s", type(items).__name__)
+				return None
+			valid_items = []
+			for entry in items:
+				if isinstance(entry, str) and entry:
+					valid_items.append({"text": entry, "html": None})
+				elif isinstance(entry, dict) and isinstance(entry.get("text"), str) and entry["text"]:
+					valid_items.append(entry)
+			if not valid_items:
+				log.warning("Clipboard history contains no loadable text items: %s", self.manager.data_path)
+				return None
+			return valid_items[index % len(valid_items)], len(valid_items)
+		except (OSError, ValueError) as e:
+			log.warning("Could not read clipboard history for incremental clipboard at %s: %s", self.manager.data_path, e, exc_info=True)
+			return None
+
+	def _load_incremental_item(self):
+		try:
+			result = self._read_history_item(self._incremental_load_index)
+			if result is None:
+				log.warning("Incremental clipboard load stopped: no readable history item at index %d", self._incremental_load_index)
+				self.play_sound("Error.wav")
+				return
+			item, item_count = result
+			current_index = self._incremental_load_index % item_count
+			wrapped = current_index == item_count - 1
+			text = item["text"]
+			display_text = format_item_display_text(item)
+			if not clipboard_utils.set_clipboard_data(text, item.get("html")):
+				log.error("Incremental clipboard load failed while setting clipboard data")
+				self.play_sound("Error.wav")
+				return
+			self.suppress_clipboard_next()
+			self.last_clipboard_text = text
+			self._incremental_load_index = (current_index + 1) % item_count
+			# log.info("Loaded clipboard history item %d of %d incrementally", current_index + 1, item_count)
+			if self.manager.incremental_action == "paste":
+				feedback_text = display_text
+				if wrapped:
+					feedback_text = _("Wrapped to top") + " " + feedback_text
+				self.paste_current_clipboard(feedback_text=feedback_text)
+			else:
+				message = _("Ready") + " " + display_text
+				if wrapped:
+					message = _("Wrapped to top") + " " + message
+				ui.message(message)
+		except Exception:
+			log.exception("Unexpected error during incremental clipboard")
+			self.play_sound("Error.wav")
+
+	def _reset_incremental_clipboard(self):
+		self._incremental_load_index = 0
+		ui.message(_("Incremental clipboard reset"))
 
 	def suppress_clipboard_next(self):
 		if self._disable_timer and self._disable_timer.IsRunning():
@@ -222,22 +378,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		try:
 			if self._tap_count == 1:
 				self.show_dialog()
-			elif self._tap_count >= 2:
-				# Count the number of items to be deleted (Only those that are not pinned)
-				non_pinned_count = sum(1 for item in self.manager.items if not item.get("pinned", False))
-				self.manager.clear_non_pinned()
-				# "Clear" previously only wiped the in-dialog list and the
-				# JSON store, leaving whatever text was last pasted still
-				# sitting on the real Windows clipboard. Empty the system
-				# clipboard too so "clear" actually clears everything.
-				clipboard_utils.clear_clipboard()
-				self.last_clipboard_text = ""
-				if non_pinned_count == 0:
-					ui.message(_("No items to clear"))
-				else:
-					ui.message(_("Cleared {count} items").format(count=non_pinned_count))
-				if self.dialog and self.dialog.IsShown():
-					wx.CallAfter(self.dialog.update_list)
+			elif self._tap_count == 2:
+				self._load_incremental_item()
+			elif self._tap_count >= 3:
+				self._reset_incremental_clipboard()
 		except Exception as e:
 			log.error(f"Error in tap action: {e}")
 		finally:
@@ -272,7 +416,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 	def _resetMenuPrimed(self):
 		self._menuPrimed = False
 
-	@scriptHandler.script(gesture="kb:windows+v", description=_("Opens clip history (single) clears all (double)"))
+	@scriptHandler.script(gesture="kb:windows+v", description=_("Single press opens history dialog; double-tap performs incremental clipboard action; triple-tap resets incremental clipboard to top"))
 	def script_openClipHistory(self, gesture):
 		current_time = time.time()
 		if current_time - self._last_tap_time > self._tap_threshold:
