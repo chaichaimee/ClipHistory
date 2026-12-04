@@ -671,16 +671,6 @@ class ClipHistoryDialog(wx.Dialog):
 			above_item = self.list_ctrl.GetItemText(idx)
 			ui.message(_("Moved above {item}").format(item=above_item))
 
-	def on_move_to_top(self, event):
-		idx = self.get_selected_index()
-		if idx is not None and idx > 0:
-			self.manager.move_to_top(idx)
-			self.update_list()
-			self.list_ctrl.Select(0)
-			self.list_ctrl.Focus(0)
-			self.list_ctrl.EnsureVisible(0)
-			ui.message(_("Moved to top"))
-
 	def on_move_down(self, event):
 		idx = self.get_selected_index()
 		if idx is not None and idx < len(self.manager.items) - 1:
@@ -692,6 +682,15 @@ class ClipHistoryDialog(wx.Dialog):
 			self.list_ctrl.EnsureVisible(new_idx)
 			below_item = self.list_ctrl.GetItemText(idx)
 			ui.message(_("Moved below {item}").format(item=below_item))
+
+	def on_move_to_top(self, event):
+		idx = self.get_selected_index()
+		if idx is not None and idx > 0:
+			self.manager.move_to_top(idx)
+			self.update_list()
+			self.list_ctrl.Select(0)
+			self.list_ctrl.Focus(0)
+			self.list_ctrl.EnsureVisible(0)
 
 	def on_clear_unpinned_items(self, event):
 		unpinned_count = sum(1 for item in self.manager.items if not item.get("pinned", False))
@@ -713,7 +712,7 @@ class ClipHistoryDialog(wx.Dialog):
 		if idx is not None:
 			""" Actions include their dialog hotkeys for discoverability. """
 			is_pinned = self.manager.items[idx].get("pinned", False)
-			pin_label = _("Unp&in") if is_pinned else _("P&in")
+			pin_label = _("Unp&in (Alt+i)") if is_pinned else _("P&in (Alt+i)")
 			pin_item = menu.Append(wx.ID_ANY, pin_label)
 			if not self._is_filtering():
 				move_up_item = menu.Append(wx.ID_ANY, _("Move &up (Shift+Alt+Up)"))
@@ -731,13 +730,13 @@ class ClipHistoryDialog(wx.Dialog):
 			self.Bind(wx.EVT_MENU, self.on_clear_unpinned_items, clear_unpinned_item)
 			menu.AppendSeparator()
 			
-			edit_item = menu.Append(wx.ID_ANY, _("Edit (Alt+E)"))
-			delete_item = menu.Append(wx.ID_ANY, _("Delete"))
+			edit_item = menu.Append(wx.ID_ANY, _("Edit (Alt+e)"))
+			delete_item = menu.Append(wx.ID_ANY, _("Delete (Del)"))
 			self.Bind(wx.EVT_MENU, self.on_edit, edit_item)
 			self.Bind(wx.EVT_MENU, self.on_delete, delete_item)
 			
 			paste_item = menu.Append(wx.ID_ANY, _("Paste (Enter)"))
-			load_item = menu.Append(wx.ID_ANY, _("P&lace on Clipboard (Alt+L)"))
+			load_item = menu.Append(wx.ID_ANY, _("P&lace on Clipboard (Alt+l)"))
 			self.Bind(wx.EVT_MENU, self.on_paste, paste_item)
 			self.Bind(wx.EVT_MENU, self.on_load, load_item)
 
@@ -746,23 +745,25 @@ class ClipHistoryDialog(wx.Dialog):
 
 	def on_char(self, event):
 		key = event.GetKeyCode()
+		if ord("A") <= key <= ord("Z"):
+			key = ord(chr(key).lower())
 		mods = event.GetModifiers()
 		list_has_focus = wx.Window.FindFocus() is self.list_ctrl
-		if key == wx.WXK_DELETE and list_has_focus:
-			self.on_delete(event)
-		elif key == wx.WXK_ESCAPE:
-			if self.search_ctrl.GetValue():
-				self.clear_search()
-			else:
-				self.Close()
-		elif list_has_focus and mods & wx.MOD_ALT and key in (ord('L'), ord('l')):
-			self.on_load(event)
-		elif list_has_focus and mods & wx.MOD_ALT and key in (ord('E'), ord('e')):
-			self.on_edit(event)
-		elif list_has_focus and mods & wx.MOD_ALT and mods & wx.MOD_SHIFT and key == wx.WXK_UP:
-			self.on_move_up(event)
-		elif list_has_focus and mods & wx.MOD_ALT and mods & wx.MOD_SHIFT and key == wx.WXK_DOWN:
-			self.on_move_down(event)
+		actions = {
+			(0, wx.WXK_ESCAPE): lambda: self.clear_search() if self.search_ctrl.GetValue() else self.Close(),
+		}
+		if list_has_focus:
+			actions.update({
+				(0, wx.WXK_DELETE): lambda: self.on_delete(event),
+				(wx.MOD_ALT, ord("l")): lambda: self.on_load(event),
+				(wx.MOD_ALT, ord("i")): lambda: self.on_pin(event),
+				(wx.MOD_ALT, ord("e")): lambda: self.on_edit(event),
+				(wx.MOD_ALT | wx.MOD_SHIFT, wx.WXK_UP): lambda: self.on_move_up(event),
+				(wx.MOD_ALT | wx.MOD_SHIFT, wx.WXK_DOWN): lambda: self.on_move_down(event),
+			})
+		action = actions.get((mods, key))
+		if action:
+			action()
 		else:
 			event.Skip()
 

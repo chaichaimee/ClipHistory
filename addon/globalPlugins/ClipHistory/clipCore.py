@@ -8,7 +8,6 @@ import ui
 import api
 import core
 import scriptHandler
-import json
 import controlTypes
 import keyboardHandler
 import time
@@ -271,13 +270,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			self.play_sound("error.wav")
 	
 	def _read_history_item(self, index):
-		"""Read one item from the on-disk history in newest-first order."""
+		"""Return one item from the manager's in-memory history, newest first."""
 		try:
-			with open(self.manager.data_path, "r", encoding="utf-8") as history_file:
-				items = json.load(history_file)
-			if not isinstance(items, list):
-				log.warning("Clipboard history has an unexpected format: %s", type(items).__name__)
-				return None
+			with self.manager._items_lock:
+				items = list(self.manager.items)
 			valid_items = []
 			for entry in items:
 				if isinstance(entry, str) and entry:
@@ -285,11 +281,11 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 				elif isinstance(entry, dict) and isinstance(entry.get("text"), str) and entry["text"]:
 					valid_items.append(entry)
 			if not valid_items:
-				log.warning("Clipboard history contains no loadable text items: %s", self.manager.data_path)
+				log.warning("Clipboard history manager contains no loadable text items")
 				return None
 			return valid_items[index % len(valid_items)], len(valid_items)
-		except (OSError, ValueError) as e:
-			log.warning("Could not read clipboard history for incremental clipboard at %s: %s", self.manager.data_path, e, exc_info=True)
+		except Exception as e:
+			log.warning("Could not read clipboard history from manager: %s", e, exc_info=True)
 			return None
 
 	def _load_incremental_item(self):
