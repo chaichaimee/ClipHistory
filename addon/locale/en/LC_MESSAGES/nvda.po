@@ -1,8 +1,8 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: ClipHistory 2026.12.1\n"
+"Project-Id-Version: ClipHistory 2027.1.0\n"
 "Report-Msgid-Bugs-To: chaicm75@gmail.com\n"
-"POT-Creation-Date: 2026-11-30 14:58+0700\n"
+"POT-Creation-Date: 2026-12-14 11:32+0700\n"
 "PO-Revision-Date: \n"
 "Last-Translator: chaiBot and Malee Yamazaki\n"
 "Language-Team: English\n"
@@ -12,151 +12,179 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: ChaiBot Addon\n"
 
-#: clip.py:325
+#: clip.py:587
 msgid "&Cancel"
 msgstr "&Cancel"
 
-#: clip.py:394
+#: clip.py:684
 msgid "&Close"
 msgstr "&Close"
 
-#: clip.py:324
+#: clip.py:586
 msgid "&OK"
 msgstr "&OK"
 
-#: clip.py:392
+#: clip.py:682
 msgid "&Paste"
 msgstr "&Paste"
 
-#: clip.py:375
+#: clip.py:638
 msgid "&Search:"
 msgstr "&Search:"
 
-#: clip.py:480
+#: clip.py:790
 msgid "1 match"
 msgstr "1 match"
 
-#: clip.py:715
+#: clip.py:217
+msgid "Cannot paste here. The item is on the clipboard"
+msgstr "Cannot paste here. The item is on the clipboard"
+
+#: clip.py:662
+msgid "Character"
+msgstr "Character"
+
+#: clip.py:1036
 msgid "Clear All"
 msgstr "Clear All"
 
-#: clip.py:691
+#: clip.py:1012
 msgid "Cleared all non-pinned items"
 msgstr "Cleared all non-pinned items"
 
-#: clipCore.py:255
+#: clipCore.py:260
 msgid "Cleared {count} items"
 msgstr "Cleared {count} items"
 
-#: clip.py:355
+#: clip.py:617
 msgid "Clip History"
 msgstr "Clip History"
 
-#: clip.py:589
+#: clip.py:930
 msgid "Could not load the item to the clipboard"
 msgstr "Could not load the item to the clipboard"
 
-#: clip.py:709
+#: clip.py:660
+msgid "Count &display:"
+msgstr "Count &display:"
+
+#: clip.py:1030
 msgid "Delete"
 msgstr "Delete"
 
-#: clip.py:621
+#: clip.py:942
 msgid "Deleted"
 msgstr "Deleted"
 
-#: clip.py:307
+#: clip.py:569
 msgid "Display name (optional):"
 msgstr "Display name (optional):"
 
-#: clip.py:708
-msgid "Edit"
-msgstr "Edit"
+#: clip.py:1029
+msgid "Edit (Alt+E)"
+msgstr "Edit (Alt+E)"
 
-#: clip.py:632
+#: clip.py:953
 msgid "Edit Item"
 msgstr "Edit Item"
 
-#: clip.py:386
-msgid "Enter key &loads clipboard without pasting"
-msgstr "Enter key &loads clipboard without pasting"
+#: clip.py:654
+msgid "Enter key loads clipboard without pasting"
+msgstr "Enter key loads clipboard without pasting"
 
-#: clip.py:523
+#: clip.py:834
 msgid "Full list"
 msgstr "Full list"
 
-#: clip.py:644
+#: clip.py:965
 msgid "Item edited"
 msgstr "Item edited"
 
-#: clip.py:719
-msgid "Load to Clipboard (no paste)"
-msgstr "Load to Clipboard (no paste)"
+#: clip.py:1040
+msgid "Load to Clipboard (Alt+L, no paste)"
+msgstr "Load to Clipboard (Alt+L, no paste)"
 
-#: clip.py:593
+#: clip.py:935
 msgid "Loaded to clipboard"
 msgstr "Loaded to clipboard"
 
-#: clip.py:705
-msgid "Move Down"
-msgstr "Move Down"
+#: clip.py:1026
+msgid "Move Down (Shift+Down Arrow)"
+msgstr "Move Down (Shift+Down Arrow)"
 
-#: clip.py:704
-msgid "Move Up"
-msgstr "Move Up"
+#: clip.py:1025
+msgid "Move Up (Shift+Up Arrow)"
+msgstr "Move Up (Shift+Up Arrow)"
 
-#: clip.py:680
+#: clip.py:1001
 msgid "Moved down"
 msgstr "Moved down"
 
-#: clip.py:668
+#: clip.py:989
 msgid "Moved up"
 msgstr "Moved up"
 
-#: clipCore.py:253
+#: clipCore.py:258
 msgid "No items to clear"
 msgstr "No items to clear"
 
-#: clip.py:478
-#: clip.py:513
+#: clip.py:788
+#: clip.py:824
 msgid "No matches"
 msgstr "No matches"
 
-#: clipCore.py:292
+#: clip.py:664
+msgid "None"
+msgstr "None"
+
+#: clipCore.py:297
 msgid "Opens clip history (single) clears all (double)"
 msgstr "Opens clip history (single) clears all (double)"
 
-#: clip.py:601
-msgid "Paste"
-msgstr "Paste"
+#: clip.py:1021
+msgid "Pin (Alt+P)"
+msgstr "Pin (Alt+P)"
 
-#: clip.py:613
-msgid "Pasted"
-msgstr "Pasted"
-
-#: clip.py:700
-msgid "Pin"
-msgstr "Pin"
-
-#: clip.py:656
+#: clip.py:977
 msgid "Pinned"
 msgstr "Pinned"
 
-#: clip.py:383
+#: clip.py:649
+msgid "Show pi&n mark"
+msgstr "Show pi&n mark"
+
+#: clip.py:1066
+msgid "Show pin mark checked"
+msgstr "Show pin mark checked"
+
+#: clip.py:1066
+msgid "Show pin mark not checked"
+msgstr "Show pin mark not checked"
+
+#: clip.py:646
 msgid "Text"
 msgstr "Text"
 
-#: clip.py:315
+#: clip.py:577
 msgid "Text content:"
 msgstr "Text content:"
 
-#: clip.py:700
-msgid "Unpin"
-msgstr "Unpin"
+#: clip.py:1021
+msgid "Unpin (Alt+P)"
+msgstr "Unpin (Alt+P)"
 
-#: clip.py:656
+#: clip.py:977
 msgid "Unpinned"
 msgstr "Unpinned"
 
-#: clip.py:481
+#: clip.py:663
+msgid "Word"
+msgstr "Word"
+
+#: clip.py:747
+msgid "pin"
+msgstr "pin"
+
+#: clip.py:791
 msgid "{count} matches"
 msgstr "{count} matches"

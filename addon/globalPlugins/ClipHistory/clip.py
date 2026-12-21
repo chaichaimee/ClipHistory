@@ -2,6 +2,7 @@
 
 import wx
 import os
+import re
 import json
 import ui
 import api
@@ -9,23 +10,257 @@ import core
 import gui
 import addonHandler
 import globalVars
-import logging
 import time
 import ctypes
 import threading
 import shutil
 import speech
+import controlTypes
+import textInfos
+import winUser
 
 from . import clipboard_utils
+from . import textCounter
+from logHandler import log
 
 addonHandler.initTranslation()
-log = logging.getLogger(__name__)
 
 MAX_HISTORY_ITEMS = 500
 SAVE_DEBOUNCE_MS = 500
 COMPARE_CHUNK_BYTES = 64 * 1024
 SEARCH_FILTER_DELAY_MS = 120
 SEARCH_COUNT_DELAY_MS = 600
+PASTE_DELAY_MS = 50
+PASTE_FOCUS_RETRY_LIMIT = 20
+PASTE_REFOCUS_ATTEMPT_INTERVAL = 3
+RENAME_EDIT_RETRY_LIMIT = 20
+PASTE_UNMUTE_DELAY_MS = 700
+PASTE_MUTE_FAILSAFE_MS = 4000
+PASTE_ANNOUNCE_MAX_CHARS = 100
+LIST_TEXT_MAX_CHARS = 200
+CONTROL_CHARS_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+ES_READONLY = 0x0800
+SW_RESTORE = 9
+GA_ROOT = 2
+MODIFIER_VIRTUAL_KEYS = (0xA0, 0xA1, 0xA2, 0xA3, 0xA4, 0xA5)
+
+
+def _release_modifier_keys():
+	user32 = ctypes.windll.user32
+	KEYEVENTF_KEYUP = 0x0002
+	for virtualKey in MODIFIER_VIRTUAL_KEYS:
+		user32.keybd_event(virtualKey, 0, KEYEVENTF_KEYUP, 0)
+
+
+def _nvda_focus_is_stale(focusObj, dialogWindow):
+	try:
+		focusWindow = focusObj.windowHandle
+	except Exception:
+		return True
+	if not focusWindow:
+		return True
+	rootWindow = ctypes.windll.user32.GetAncestor(focusWindow, GA_ROOT)
+	return (not rootWindow) or rootWindow == dialogWindow
+
+
+def _describeFocus(focusObj):
+	try:
+		return (
+			f"role={focusObj.role!r}, states={focusObj.states!r}, "
+			f"windowClassName={focusObj.windowClassName!r}, processID={focusObj.processID!r}"
+		)
+	except Exception as e:
+		return f"unavailable ({e})"
+
+
+def _focus_accepts_paste():
+	focusObj = api.getFocusObject()
+	if not focusObj:
+		return False
+	states = focusObj.states
+	if controlTypes.State.READONLY in states:
+		return False
+	if focusObj.role in (controlTypes.Role.EDITABLETEXT, controlTypes.Role.DOCUMENT, controlTypes.Role.TERMINAL):
+		return True
+	if controlTypes.State.EDITABLE not in states:
+		return False
+	try:
+		focusObj.makeTextInfo(textInfos.POSITION_CARET)
+	except Exception:
+		return False
+	return True
+
+
+_muteState = {"previous": None, "generation": 0}
+
+
+def _mute_speech():
+	if _muteState["previous"] is not None:
+		return
+	try:
+		currentMode = speech.getState().speechMode
+		if currentMode == speech.SpeechMode.talk:
+			speech.setSpeechMode(speech.SpeechMode.off)
+			_muteState["previous"] = currentMode
+			_muteState["generation"] += 1
+	except Exception as e:
+		log.debug(f"Could not mute speech: {e}")
+
+
+def _unmute_speech():
+	previousMode = _muteState["previous"]
+	if previousMode is None:
+		return
+	_muteState["previous"] = None
+	try:
+		speech.setSpeechMode(previousMode)
+	except Exception as e:
+		log.warning(f"Could not restore speech mode: {e}")
+
+
+def _failsafe_unmute(generation):
+	if _muteState["generation"] == generation:
+		_unmute_speech()
+
+
+def _finish_paste(announcement):
+	_unmute_speech()
+	if announcement:
+		ui.message(announcement)
+
+
+def _paste_announcement_text(item):
+	name = CONTROL_CHARS_RE.sub("", item.get("display_name") or "").strip()
+	if not name:
+		for line in CONTROL_CHARS_RE.sub("", item.get("text") or "").splitlines():
+			if line.strip():
+				name = line.strip()
+				break
+	return name[:PASTE_ANNOUNCE_MAX_CHARS]
+
+
+def _force_foreground(hwnd):
+	user32 = ctypes.windll.user32
+	if user32.IsIconic(hwnd):
+		user32.ShowWindow(hwnd, SW_RESTORE)
+	foregroundWindow = winUser.getForegroundWindow()
+	currentThread = ctypes.windll.kernel32.GetCurrentThreadId()
+	foregroundThread = winUser.getWindowThreadProcessID(foregroundWindow)[1] if foregroundWindow else 0
+	attached = False
+	if foregroundThread and foregroundThread != currentThread:
+		attached = bool(user32.AttachThreadInput(currentThread, foregroundThread, True))
+	try:
+		user32.BringWindowToTop(hwnd)
+		result = user32.SetForegroundWindow(hwnd)
+	finally:
+		if attached:
+			user32.AttachThreadInput(currentThread, foregroundThread, False)
+	return bool(result)
+
+
+def _native_focus_class(foregroundWindow):
+	try:
+		threadID = winUser.getWindowThreadProcessID(foregroundWindow)[1]
+		focusWindow = winUser.getGUIThreadInfo(threadID).hwndFocus
+		if not focusWindow:
+			return "", 0
+		return winUser.getClassName(focusWindow), winUser.getWindowStyle(focusWindow)
+	except Exception as e:
+		log.debug(f"Native focus lookup failed: {e}")
+		return "", 0
+
+
+def _native_focus_accepts_paste(foregroundWindow):
+	className, style = _native_focus_class(foregroundWindow)
+	lowered = className.lower()
+	if lowered == "edit":
+		return not (style & ES_READONLY)
+	return "richedit" in lowered or lowered.startswith("scintilla")
+
+
+def _paste_into_previous_window(
+	targetWindow, retriesLeft, expectedAccepts=False, reopenRename=False, announcement="", dialogWindow=0
+):
+	foregroundWindow = winUser.getForegroundWindow()
+	targetValid = bool(targetWindow) and winUser.isWindow(targetWindow)
+	ownForeground = (not foregroundWindow) or foregroundWindow == dialogWindow
+	if targetValid and foregroundWindow != targetWindow and retriesLeft % PASTE_REFOCUS_ATTEMPT_INTERVAL == 0:
+		try:
+			forced = _force_foreground(targetWindow)
+			log.debug(f"Foreground restore attempted, result={forced}, target={targetWindow}, current={foregroundWindow}")
+		except Exception as e:
+			log.debug(f"Foreground restore failed: {e}")
+		foregroundWindow = winUser.getForegroundWindow()
+		ownForeground = (not foregroundWindow) or foregroundWindow == dialogWindow
+	focusObj = api.getFocusObject()
+	nvdaFocusStale = _nvda_focus_is_stale(focusObj, dialogWindow)
+	foregroundIsTarget = (not targetValid) or foregroundWindow == targetWindow
+	accepts = False
+	if not ownForeground and foregroundIsTarget:
+		accepts = (
+			_native_focus_accepts_paste(foregroundWindow)
+			or (not nvdaFocusStale and _focus_accepts_paste())
+			or (expectedAccepts and targetValid and foregroundWindow == targetWindow)
+		)
+	if not accepts and retriesLeft > 0:
+		core.callLater(PASTE_DELAY_MS, _paste_into_previous_window, targetWindow, retriesLeft - 1, expectedAccepts, reopenRename, announcement, dialogWindow)
+		return
+	speech.cancelSpeech()
+	if not accepts:
+		nativeClass, _style = _native_focus_class(foregroundWindow) if foregroundWindow else ("", 0)
+		log.debug(
+			f"Paste refused, foreground={foregroundWindow}, target={targetWindow}, "
+			f"ownForeground={ownForeground}, nativeFocusClass={nativeClass!r}, "
+			f"nvdaFocusStale={nvdaFocusStale}, expectedAccepts={expectedAccepts}, nvdaFocus: {_describeFocus(focusObj)}"
+		)
+		_unmute_speech()
+		ui.message(_("Cannot paste here. The item is on the clipboard"))
+		return
+	if (
+		reopenRename
+		and _native_focus_class(foregroundWindow)[0].lower() != "edit"
+	):
+		_release_modifier_keys()
+		try:
+			from keyboardHandler import KeyboardInputGesture
+			KeyboardInputGesture.fromName("f2").send()
+			log.debug("F2 sent to reopen the rename edit before pasting")
+			core.callLater(PASTE_DELAY_MS, _paste_after_rename_edit, foregroundWindow, RENAME_EDIT_RETRY_LIMIT, announcement)
+			return
+		except Exception as e:
+			log.warning(f"Could not reopen the rename edit: {e}")
+	_send_paste_keystroke(announcement)
+
+
+def _paste_after_rename_edit(foregroundWindow, retriesLeft, announcement=""):
+	className = _native_focus_class(foregroundWindow)[0]
+	focusObj = api.getFocusObject()
+	nvdaEditReady = not _nvda_focus_is_stale(focusObj, 0) and _focus_accepts_paste()
+	if className.lower() != "edit" and not nvdaEditReady and retriesLeft > 0:
+		core.callLater(PASTE_DELAY_MS, _paste_after_rename_edit, foregroundWindow, retriesLeft - 1, announcement)
+		return
+	log.debug(f"Rename edit state before paste: nativeClass={className!r}, nvdaEditReady={nvdaEditReady}, retriesLeft={retriesLeft}")
+	_send_paste_keystroke(announcement)
+
+
+def _send_paste_keystroke(announcement=""):
+	_release_modifier_keys()
+	try:
+		from keyboardHandler import KeyboardInputGesture
+		gesture = KeyboardInputGesture.fromName("control+v")
+		gesture.send()
+		log.debug("Ctrl+V sent via KeyboardInputGesture")
+	except Exception as e:
+		log.warning(f"KeyboardInputGesture failed: {e}, using fallback")
+		user32 = ctypes.windll.user32
+		VK_CONTROL = 0x11
+		VK_V = 0x56
+		KEYEVENTF_KEYUP = 0x0002
+		user32.keybd_event(VK_CONTROL, 0, 0, 0)
+		user32.keybd_event(VK_V, 0, 0, 0)
+		user32.keybd_event(VK_V, 0, KEYEVENTF_KEYUP, 0)
+		user32.keybd_event(VK_CONTROL, 0, KEYEVENTF_KEYUP, 0)
+	core.callLater(PASTE_UNMUTE_DELAY_MS, _finish_paste, announcement)
 
 
 def _files_identical(first_path, second_path):
@@ -48,6 +283,8 @@ class ClipHistoryManager:
 		self.data_path = self._get_data_path()
 		self.settings_path = self._get_settings_path()
 		self.enter_loads_only = False
+		self.show_pin_mark = True
+		self.count_mode = textCounter.DEFAULT_COUNT_MODE
 		self._load_settings()
 		self.items = []
 		self._items_lock = threading.RLock()
@@ -101,16 +338,41 @@ class ClipHistoryManager:
 				loaded = json.load(f)
 			if isinstance(loaded, dict):
 				self.enter_loads_only = loaded.get("enterLoadsOnly") is True
+				self.show_pin_mark = loaded.get("showPinMark") is not False
+				savedMode = loaded.get("countMode")
+				if savedMode in textCounter.COUNT_MODES:
+					self.count_mode = savedMode
 		except (OSError, ValueError) as e:
 			log.warning(f"Failed to load settings: {e}")
 
 	def set_enter_loads_only(self, value):
 		self.enter_loads_only = bool(value)
+		self._save_settings()
+
+	def set_show_pin_mark(self, value):
+		self.show_pin_mark = bool(value)
+		self._save_settings()
+
+	def set_count_mode(self, mode):
+		if mode not in textCounter.COUNT_MODES:
+			return
+		self.count_mode = mode
+		self._save_settings()
+
+	def _save_settings(self):
 		temp_path = f"{self.settings_path}.tmp"
 		try:
 			os.makedirs(os.path.dirname(self.settings_path), exist_ok=True)
 			with open(temp_path, "w", encoding="utf-8") as f:
-				json.dump({"enterLoadsOnly": self.enter_loads_only}, f, indent=2)
+				json.dump(
+					{
+						"enterLoadsOnly": self.enter_loads_only,
+						"showPinMark": self.show_pin_mark,
+						"countMode": self.count_mode
+					},
+					f,
+					indent=2
+				)
 				f.flush()
 				os.fsync(f.fileno())
 			os.replace(temp_path, self.settings_path)
@@ -357,9 +619,10 @@ class ClipHistoryDialog(wx.Dialog):
 		self.manager = manager
 		self.plugin = plugin
 		self._fold_cache = {}
+		self._word_count_cache = {}
 		self._filter_timer = None
 		self._count_timer = None
-		self._count_announced = False
+		self._last_announced_count = None
 		self._closing = False
 		self.init_ui()
 		self.update_list()
@@ -383,10 +646,37 @@ class ClipHistoryDialog(wx.Dialog):
 		self.list_ctrl.InsertColumn(0, _("Text"), width=550)
 		sizer.Add(self.list_ctrl, 1, wx.EXPAND | wx.ALL, 5)
 
-		self.enter_loads_chk = wx.CheckBox(panel, label=_("Enter key &loads clipboard without pasting"))
+		self.pin_mark_chk = wx.CheckBox(panel, label=_("Show pi&n mark"))
+		self.pin_mark_chk.SetValue(self.manager.show_pin_mark)
+		self.pin_mark_chk.Bind(wx.EVT_CHECKBOX, self.on_toggle_pin_mark)
+		sizer.Add(self.pin_mark_chk, 0, wx.ALL, 5)
+
+		self.enter_loads_chk = wx.CheckBox(panel, label=_("Enter key loads clipboard without pasting"))
 		self.enter_loads_chk.SetValue(self.manager.enter_loads_only)
 		self.enter_loads_chk.Bind(wx.EVT_CHECKBOX, self.on_toggle_enter_loads)
 		sizer.Add(self.enter_loads_chk, 0, wx.ALL, 5)
+
+		count_sizer = wx.BoxSizer(wx.HORIZONTAL)
+		count_label = wx.StaticText(panel, label=_("Count &display:"))
+		self.count_mode_choices = (
+			(textCounter.COUNT_MODE_CHARACTER, _("Character")),
+			(textCounter.COUNT_MODE_WORD, _("Word")),
+			(textCounter.COUNT_MODE_NONE, _("None")),
+		)
+		self.count_mode_combo = wx.ComboBox(
+			panel,
+			choices=[label for mode, label in self.count_mode_choices],
+			style=wx.CB_READONLY
+		)
+		currentModeIndex = next(
+			(i for i, (mode, label) in enumerate(self.count_mode_choices) if mode == self.manager.count_mode),
+			0
+		)
+		self.count_mode_combo.SetSelection(currentModeIndex)
+		self.count_mode_combo.Bind(wx.EVT_COMBOBOX, self.on_count_mode_changed)
+		count_sizer.Add(count_label, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 5)
+		count_sizer.Add(self.count_mode_combo, 0)
+		sizer.Add(count_sizer, 0, wx.ALL, 5)
 
 		btn_sizer = wx.BoxSizer(wx.HORIZONTAL)
 		self.paste_btn = wx.Button(panel, label=_("&Paste"))
@@ -416,6 +706,21 @@ class ClipHistoryDialog(wx.Dialog):
 			return folded_query in item["display_name"].casefold()
 		return False
 
+	def _named_item_text(self, display_name, text):
+		mode = self.manager.count_mode
+		if mode == textCounter.COUNT_MODE_NONE:
+			return display_name
+		if mode == textCounter.COUNT_MODE_WORD:
+			wordCount = self._word_count_cache.get(text)
+			if wordCount is None:
+				wordCount = textCounter.countWords(text)
+				self._word_count_cache[text] = wordCount
+			countLabel = ngettext("{count} word", "{count} words", wordCount)
+			return f"{display_name} {countLabel.format(count=wordCount)}"
+		characterCount = textCounter.countCharacters(text)
+		countLabel = ngettext("{count} character", "{count} characters", characterCount)
+		return f"{display_name} {countLabel.format(count=characterCount)}"
+
 	def _is_filtering(self):
 		return bool(self.search_ctrl.GetValue().strip())
 
@@ -429,12 +734,17 @@ class ClipHistoryDialog(wx.Dialog):
 				continue
 			if item.get("pinned") and item.get("display_name"):
 				display_name = item["display_name"]
-				char_count = len(item['text'])
-				display_text = f"{display_name} {char_count} characters"
+				display_text = self._named_item_text(display_name, item["text"])
 			else:
 				display_text = item['text']
-				if len(display_text) > 200:
-					display_text = display_text[:200] + "..."
+			cleanedText = CONTROL_CHARS_RE.sub("", display_text)
+			if cleanedText != display_text:
+				log.debug(f"Removed control characters from the list text of item {idx}")
+			display_text = cleanedText
+			if len(display_text) > LIST_TEXT_MAX_CHARS:
+				display_text = display_text[:LIST_TEXT_MAX_CHARS] + "..."
+			if item.get("pinned") and self.manager.show_pin_mark:
+				display_text = f"{display_text}, {_('pin')}"
 
 			list_idx = self.list_ctrl.InsertItem(self.list_ctrl.GetItemCount(), display_text)
 			self.list_ctrl.SetItemData(list_idx, idx)
@@ -485,7 +795,11 @@ class ClipHistoryDialog(wx.Dialog):
 		if self._closing or not self._is_filtering():
 			return
 		self._flush_search()
-		ui.message(self._count_message(self.list_ctrl.GetItemCount()))
+		count = self.list_ctrl.GetItemCount()
+		if count == self._last_announced_count:
+			return
+		self._last_announced_count = count
+		ui.message(self._count_message(count))
 
 	def on_search_text(self, event):
 		event.Skip()
@@ -494,29 +808,26 @@ class ClipHistoryDialog(wx.Dialog):
 		if self._filter_timer is not None:
 			self._filter_timer.Stop()
 		self._filter_timer = wx.CallLater(SEARCH_FILTER_DELAY_MS, self._apply_search)
+		if self._count_timer is not None:
+			self._count_timer.Stop()
+			self._count_timer = None
 		if not self._is_filtering():
-			# Re-arm the one-time count announcement for the next first letter
-			self._count_announced = False
-			if self._count_timer is not None:
-				self._count_timer.Stop()
-				self._count_timer = None
+			self._last_announced_count = None
 			return
-		if self._count_announced:
-			return
-		self._count_announced = True
 		self._count_timer = wx.CallLater(SEARCH_COUNT_DELAY_MS, self._announce_count)
 
 	def on_search_enter(self, event):
 		self._stop_search_timers()
 		self.update_list(keep_selection=False)
 		if self.list_ctrl.GetItemCount() == 0:
+			self._last_announced_count = 0
 			ui.message(_("No matches"))
 			return
 		self.on_activate(event)
 
 	def clear_search(self):
 		self._stop_search_timers()
-		self._count_announced = False
+		self._last_announced_count = None
 		self.search_ctrl.ChangeValue("")
 		self.update_list()
 		self.list_ctrl.SetFocus()
@@ -546,6 +857,12 @@ class ClipHistoryDialog(wx.Dialog):
 			self.list_ctrl.Focus(idx)
 			self.list_ctrl.EnsureVisible(idx)
 
+	def _select_data_index(self, dataIdx):
+		for pos in range(self.list_ctrl.GetItemCount()):
+			if self.list_ctrl.GetItemData(pos) == dataIdx:
+				self._restore_selection(pos)
+				return
+
 	def _put_selected_on_clipboard(self):
 		idx = self.get_selected_index()
 		if idx is None:
@@ -571,47 +888,51 @@ class ClipHistoryDialog(wx.Dialog):
 		else:
 			self.on_paste(event)
 
+	def on_count_mode_changed(self, event):
+		selection = self.count_mode_combo.GetSelection()
+		if selection == wx.NOT_FOUND:
+			return
+		self.manager.set_count_mode(self.count_mode_choices[selection][0])
+		self.update_list()
+
+	def on_toggle_pin_mark(self, event):
+		self.manager.set_show_pin_mark(self.pin_mark_chk.GetValue())
+		self.update_list()
+
 	def on_toggle_enter_loads(self, event):
 		self.manager.set_enter_loads_only(self.enter_loads_chk.GetValue())
 
 	def on_paste(self, event):
+		_mute_speech()
 		if self._put_selected_on_clipboard() is None:
+			_unmute_speech()
 			return
-
-		self.Hide()
-		core.callLater(50, self._paste_and_close)
+		announcement = _paste_announcement_text(self.manager.items[0])
+		core.callLater(PASTE_MUTE_FAILSAFE_MS, _failsafe_unmute, _muteState["generation"])
+		targetWindow = getattr(self.plugin, "previousForegroundWindow", 0)
+		expectedAccepts = getattr(self.plugin, "previousFocusAcceptsPaste", False)
+		reopenRename = getattr(self.plugin, "previousFocusWasRename", False)
+		dialogWindow = self.GetHandle()
+		self.Close()
+		core.callLater(
+			PASTE_DELAY_MS, _paste_into_previous_window,
+			targetWindow, PASTE_FOCUS_RETRY_LIMIT, expectedAccepts, reopenRename, announcement, dialogWindow
+		)
 
 	def on_load(self, event):
+		_mute_speech()
 		loaded = self._put_selected_on_clipboard()
 		if loaded is None:
+			_unmute_speech()
 			return
 		if not loaded:
+			_unmute_speech()
 			ui.message(_("Could not load the item to the clipboard"))
 			return
 
+		core.callLater(PASTE_MUTE_FAILSAFE_MS, _failsafe_unmute, _muteState["generation"])
 		wx.CallAfter(self.Close)
-		core.callLater(150, ui.message, _("Loaded to clipboard"))
-
-	def _paste_and_close(self):
-		speech.cancelSpeech()
-		try:
-			from keyboardHandler import KeyboardInputGesture
-			gesture = KeyboardInputGesture.fromName("control+v")
-			gesture.send()
-			ui.message(_("Paste"))
-			log.debug("Ctrl+V sent via KeyboardInputGesture")
-		except Exception as e:
-			log.warning(f"KeyboardInputGesture failed: {e}, using fallback")
-			user32 = ctypes.windll.user32
-			VK_CONTROL = 0x11
-			VK_V = 0x56
-			KEYEVENTF_KEYUP = 0x0002
-			user32.keybd_event(VK_CONTROL, 0, 0, 0)
-			user32.keybd_event(VK_V, 0, 0, 0)
-			user32.keybd_event(VK_V, 0, KEYEVENTF_KEYUP, 0)
-			user32.keybd_event(VK_CONTROL, 0, KEYEVENTF_KEYUP, 0)
-			ui.message(_("Pasted"))
-		wx.CallAfter(self.Close)
+		core.callLater(PASTE_UNMUTE_DELAY_MS, _finish_paste, _("Loaded to clipboard"))
 
 	def on_delete(self, event):
 		idx = self.get_selected_index()
@@ -651,13 +972,13 @@ class ClipHistoryDialog(wx.Dialog):
 		current_idx = idx
 		self.manager.toggle_pin(current_idx)
 		self.update_list()
-		wx.CallAfter(self._restore_selection, current_idx)
+		wx.CallAfter(self._select_data_index, current_idx)
 		is_pinned = self.manager.items[current_idx].get("pinned", False)
 		ui.message(_("Pinned") if is_pinned else _("Unpinned"))
 
 	def on_move_up(self, event):
 		idx = self.get_selected_index()
-		if idx is not None:
+		if idx is not None and idx > 0:
 			self.manager.move_up(idx)
 			self.update_list()
 			new_idx = idx - 1
@@ -669,7 +990,7 @@ class ClipHistoryDialog(wx.Dialog):
 
 	def on_move_down(self, event):
 		idx = self.get_selected_index()
-		if idx is not None:
+		if idx is not None and idx < len(self.manager.items) - 1:
 			self.manager.move_down(idx)
 			self.update_list()
 			new_idx = idx + 1
@@ -697,15 +1018,15 @@ class ClipHistoryDialog(wx.Dialog):
 		if idx is not None:
 			# Order: Pin/Unpin, Move Up, Move Down, Edit, Delete, Clear All, Load to Clipboard
 			is_pinned = self.manager.items[idx].get("pinned", False)
-			pin_label = _("Unpin") if is_pinned else _("Pin")
+			pin_label = _("Unpin (Alt+P)") if is_pinned else _("Pin (Alt+P)")
 			pin_item = menu.Append(wx.ID_ANY, pin_label)
 			# Reordering inside a filtered view would swap with hidden neighbours
 			if not self._is_filtering():
-				move_up_item = menu.Append(wx.ID_ANY, _("Move Up"))
-				move_down_item = menu.Append(wx.ID_ANY, _("Move Down"))
+				move_up_item = menu.Append(wx.ID_ANY, _("Move Up (Shift+Up Arrow)"))
+				move_down_item = menu.Append(wx.ID_ANY, _("Move Down (Shift+Down Arrow)"))
 				self.Bind(wx.EVT_MENU, self.on_move_up, move_up_item)
 				self.Bind(wx.EVT_MENU, self.on_move_down, move_down_item)
-			edit_item = menu.Append(wx.ID_ANY, _("Edit"))
+			edit_item = menu.Append(wx.ID_ANY, _("Edit (Alt+E)"))
 			delete_item = menu.Append(wx.ID_ANY, _("Delete"))
 
 			self.Bind(wx.EVT_MENU, self.on_pin, pin_item)
@@ -716,14 +1037,39 @@ class ClipHistoryDialog(wx.Dialog):
 		self.Bind(wx.EVT_MENU, self.on_clear_all, clear_all_item)
 
 		if idx is not None:
-			load_item = menu.Append(wx.ID_ANY, _("Load to Clipboard (no paste)"))
+			load_item = menu.Append(wx.ID_ANY, _("Load to Clipboard (Alt+L, no paste)"))
 			self.Bind(wx.EVT_MENU, self.on_load, load_item)
 
 		self.list_ctrl.PopupMenu(menu)
 		menu.Destroy()
 
+	def _handle_list_shortcut(self, key, modifiers, event):
+		if modifiers == wx.MOD_ALT and key == ord("P"):
+			self.on_pin(event)
+			return True
+		if modifiers == wx.MOD_ALT and key == ord("E"):
+			self.on_edit(event)
+			return True
+		if modifiers == wx.MOD_SHIFT and key in (wx.WXK_UP, wx.WXK_DOWN) and not self._is_filtering():
+			if key == wx.WXK_UP:
+				self.on_move_up(event)
+			else:
+				self.on_move_down(event)
+			return True
+		return False
+
 	def on_char(self, event):
 		key = event.GetKeyCode()
+		if event.GetModifiers() == wx.MOD_ALT and key == ord("N"):
+			self.pin_mark_chk.SetValue(not self.pin_mark_chk.GetValue())
+			self.on_toggle_pin_mark(event)
+			ui.message(_("Show pin mark checked") if self.pin_mark_chk.GetValue() else _("Show pin mark not checked"))
+			return
+		if event.GetModifiers() == wx.MOD_ALT and key == ord("L"):
+			self.on_load(event)
+			return
+		if wx.Window.FindFocus() is self.list_ctrl and self._handle_list_shortcut(key, event.GetModifiers(), event):
+			return
 		if key == wx.WXK_DELETE and wx.Window.FindFocus() is not self.search_ctrl:
 			self.on_delete(event)
 		elif key == wx.WXK_ESCAPE:

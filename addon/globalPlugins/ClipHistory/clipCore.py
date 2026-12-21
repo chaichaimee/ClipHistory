@@ -10,16 +10,17 @@ import core
 import scriptHandler
 import controlTypes
 import keyboardHandler
+import os
 import time
-import logging
+import winUser
 import ctypes
 import ctypes.wintypes
 
 from . import clipboard_utils
-from .clip import ClipHistoryManager, ClipHistoryDialog
+from .clip import ClipHistoryManager, ClipHistoryDialog, _focus_accepts_paste
+from logHandler import log
 
 addonHandler.initTranslation()
-log = logging.getLogger(__name__)
 
 WM_CLIPBOARDUPDATE = 0x031D
 CLIPBOARD_RETRY_LIMIT = 4
@@ -56,6 +57,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			self.manager = ClipHistoryManager()
 			self.last_clipboard_text = ""
 			self.dialog = None
+			self.previousForegroundWindow = 0
+			self.previousFocusAcceptsPaste = False
+			self.previousFocusWasRename = False
+			self.previousFocusWasRename = False
 			self._clipboard_listener_disabled = False
 			self._disable_timer = None
 			self._clipboardRetryTimer = None
@@ -309,6 +314,24 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		if self.dialog and self.dialog.IsShown():
 			self.dialog.Raise()
 			return
+		foregroundWindow = winUser.getForegroundWindow()
+		self.previousForegroundWindow = foregroundWindow or 0
+		try:
+			self.previousFocusAcceptsPaste = bool(self.previousForegroundWindow and _focus_accepts_paste())
+			focusObj = api.getFocusObject()
+			self.previousFocusWasRename = bool(
+				self.previousFocusAcceptsPaste
+				and focusObj.role == controlTypes.Role.EDITABLETEXT
+				and getattr(focusObj.appModule, "appName", "") == "explorer"
+			)
+		except Exception as e:
+			log.debug(f"Could not evaluate focus before showing dialog: {e}")
+			self.previousFocusAcceptsPaste = False
+			self.previousFocusWasRename = False
+		log.debug(
+			f"Dialog opened over window {self.previousForegroundWindow}, focus accepts paste: {self.previousFocusAcceptsPaste}, "
+			f"rename edit: {self.previousFocusWasRename}"
+		)
 		self.dialog = ClipHistoryDialog(gui.mainFrame, self.manager, self)
 		gui.mainFrame.prePopup()
 		self.dialog.Show()

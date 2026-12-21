@@ -2,15 +2,14 @@
 
 import ctypes
 from ctypes import wintypes
-import logging
 import hashlib
 import re
 import time
 import html as html_lib
 import addonHandler
+from logHandler import log
 
 addonHandler.initTranslation()
-log = logging.getLogger(__name__)
 
 user32 = ctypes.windll.user32
 kernel32 = ctypes.windll.kernel32

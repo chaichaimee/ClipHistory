@@ -1,129 +1,169 @@
-<div align="center">
-  <img src="https://www.nvaccess.org/files/nvda/documentation/userGuide/images/nvda.ico" alt="NVDA Logo" width="120">
+![NVDA Logo](https://www.nvaccess.org/files/nvda/documentation/userGuide/images/nvda.ico)
 
-  # ClipHistory
+# ClipHistory
 
-  Never lose what you copied — a fully accessible clipboard history manager for NVDA.
+Never lose a copied text again: a searchable, editable clipboard history built for NVDA.
 
-  <br>
+**author:** chai chaimee
 
-  **author:** chai chaimee<br>
-  **url:** [https://github.com/chaichaimee/ClipHistory](https://github.com/chaichaimee/ClipHistory)
-</div>
-
-<br>
+**url:** https://github.com/chaichaimee/ClipHistory
 
 ## Introduction
 
-ClipHistory quietly watches your Windows clipboard in the background and automatically keeps a running history of everything you copy — plain text as well as rich HTML content.
+ClipHistory remembers everything you copy. Each time you copy text, it is saved automatically to a history list, so you can come back later and paste any earlier item instead of copying it again. Your history is stored on disk and is still there after NVDA restarts.
 
-Instead of losing a piece of text the moment you copy something new over it, you can open your clipboard history at any time, arrow through previous entries, and paste any one of them back into your document. You can also pin important items so they are never cleared, give pinned items your own custom names so they're easy to recognize, reorder items, and edit their content directly.
+You open the history with a single key press, move through it with the arrow keys, and press Enter to paste the item straight into the window you were working in. You can search the list, pin the items you use most, give pinned items your own names, edit the text of any item, change the order of the list, and delete what you no longer need. NVDA announces each action, so you always know what happened.
 
-Everything is saved to disk automatically, so your history is still there the next time you start NVDA.
+## Hot Keys
 
-<br>
+### Global Hot Key
 
-### Hot Keys
+**Windows+V**
 
-> **Windows+V**
-> * Single Tap : Open the Clip History dialog
-> * Double Tap : Clear all non-pinned items from the history
+- Single Tap : Open the ClipHistory dialog
+- Double Tap : Clear all items that are not pinned
 
-> ClipHistory listens for how many times you press Windows+V within a short time window (half a second). If you press it once and then pause, the Clip History dialog opens. If you press it twice in quick succession, all history items that are not pinned are immediately cleared and NVDA announces how many items were removed (or reports "No items to clear" if there was nothing to remove). Pinned items are always kept safe from this action.
+### Inside the ClipHistory Dialog
 
-<br>
+**Enter**
+
+Paste the selected item into the window you came from (or only load it to the clipboard, if the option "Enter key loads clipboard without pasting" is checked)
+
+**Alt+L**
+
+Load the selected item to the clipboard without pasting
+
+**Alt+P**
+
+Pin or unpin the selected item
+
+**Alt+E**
+
+Edit the selected item
+
+**Shift+Up Arrow**
+
+Move the selected item up
+
+**Shift+Down Arrow**
+
+Move the selected item down
+
+**Delete**
+
+Delete the selected item
+
+**Alt+N**
+
+Turn the "Show pin mark" option on or off
+
+**Escape**
+
+If the search box contains text, clear the search and return to the full list. Otherwise, close the dialog
+
+**Applications key or Shift+F10**
+
+Open the context menu of the selected item
 
 ## Features
 
-### Automatic Clipboard Capture
+### Automatic Clipboard History
 
-ClipHistory registers a hidden, invisible listener window with Windows itself, so it is notified the instant the system clipboard changes — there is no need to poll or check repeatedly. Each time new content is copied:
+ClipHistory watches the Windows clipboard in the background. Whenever you copy text, a new item is added to the top of the list. If the copied content also carries formatting (HTML), the formatting is stored with the text and restored when you paste. Some web pages place only formatted content on the clipboard, for example the "Copy" button of a code block. In that case the readable text is taken from it, so the item is still saved.
 
-1. Windows sends a clipboard-changed notification to the add-on.
-2. ClipHistory reads both the plain text (CF_UNICODETEXT) and, if present, the rich HTML fragment (CF_HTML) from the clipboard.
-3. If the copied text is different from the last captured text, it is added to the top of your history.
-4. If the Clip History dialog happens to be open at that moment, its list updates live to show the new item.
+If you copy text that is already in the list, no duplicate is created. The existing item simply moves to the top and keeps its pin and its custom name.
 
-To avoid overload from applications that update the clipboard rapidly, captures are throttled so that clipboard changes occurring less than 50 milliseconds apart are ignored.
+The list holds up to 500 items. When it grows beyond that, the oldest items that are not pinned are removed first. Pinned items are never removed this way.
 
-<br>
+### Open the History and Paste
 
-### Persistent History Storage
+Press **Windows+V** once to open the Clip History dialog. The focus lands on the list, and the newest item is selected.
 
-Your clipboard history is stored as a JSON file in your NVDA configuration folder, under a ChaiChaimee subfolder. History is loaded in the background when NVDA starts (so startup is never delayed), and any items copied while that background load is still running are safely merged in rather than lost.
+Example of pasting an earlier item:
 
-Saving is debounced: rather than writing to disk on every single change, ClipHistory waits briefly and bundles changes together, writing to a temporary file first and then swapping it into place. This protects your history file from becoming corrupted if NVDA is closed unexpectedly. On shutdown, ClipHistory always performs one final, immediate save so the very latest item is never lost.
+1. Work in any text field, for example an email you are writing.
+2. Press Windows+V once. The Clip History dialog opens.
+3. Press Down Arrow until NVDA reads the item you want.
+4. Press Enter. The dialog closes, the item is pasted into your email, and NVDA announces the item that was pasted.
 
-<br>
+Pasting also works in the rename box of File Explorer. If the rename box closes while the dialog is open, ClipHistory reopens it with F2 before pasting. If the window you came from cannot accept text, NVDA says "Cannot paste here. The item is on the clipboard", and you can paste it yourself with Control+V.
 
-### History Size Limit
+### Load to Clipboard Without Pasting
 
-The history holds up to 500 items. Once that limit is exceeded, ClipHistory automatically removes the oldest non-pinned items to make room for new ones — pinned items are always protected from this automatic cleanup.
+Press **Alt+L** on an item to place it on the clipboard without pasting it. The dialog closes and NVDA says "Loaded to clipboard". You can then paste it wherever you like with Control+V.
 
-<br>
+If you prefer this behavior for the Enter key as well, check the option **Enter key loads clipboard without pasting** in the dialog. The choice is remembered.
 
-### The Clip History Dialog
+### Search
 
-Opened with a single tap of Windows+V, this dialog presents your entire clipboard history as a list, with the most recently copied item at the top.
+The **Search** box at the top of the dialog filters the list as you type. The search ignores upper and lower case, and it looks inside the text of every item. For pinned items it also looks at their custom name.
 
-* Each entry shows a preview of its text (truncated to 200 characters), or, for a pinned item with a custom name, that name along with a character count.
-* The list receives focus automatically as soon as the dialog opens, with the first item selected, so you can start arrowing through your history immediately.
-* Pressing Escape, or activating the Close button, closes the dialog.
+After you stop typing, NVDA announces the number of results, for example "3 matches", "1 match" or "No matches".
 
-<br>
+1. Open the dialog with Windows+V.
+2. Move to the Search box and type part of the text you are looking for.
+3. Listen for the number of matches, then move to the list and choose the item. Pressing Enter in the Search box acts on the selected item directly.
+4. Press Escape to clear the search. NVDA says "Full list" and the whole history is shown again. Press Escape once more to close the dialog.
 
-### Pasting an Item
+While a search is active, moving items up or down is turned off, because the hidden items would be swapped by mistake.
 
-You can paste the selected history item by pressing Enter, double-clicking it, or activating the Paste button.
+### Pin Items and Custom Names
 
-1. If the item is not already at the top of the list, it is moved to the top first, just as if you had just copied it again.
-2. ClipHistory temporarily suppresses its own clipboard listener for half a second so that placing the item back on the clipboard is not re-captured as a "new" copy.
-3. The item's text (and HTML formatting, if it has any) is written to the Windows clipboard.
-4. The dialog hides itself, and shortly afterward NVDA sends a Ctrl+V keystroke to paste into whatever field or document you were last working in.
-5. NVDA announces "Paste" to confirm the action.
+Press **Alt+P** to pin the selected item, and press it again to unpin. NVDA says "Pinned" or "Unpinned". Pinned items survive the double-tap clear, so they are ideal for text you use again and again, such as an address, a signature or a standard reply.
 
-If the normal method of sending Ctrl+V is unavailable for any reason, ClipHistory automatically falls back to simulating the Control and V key presses directly at the system level.
+A pinned item can also have a **display name**. When a pinned item has a name, the list shows the name instead of the full text, which makes long items quick to recognize. To give an item a name:
 
-<br>
+1. Select the item and press Alt+P to pin it.
+2. Press Alt+E to edit it.
+3. Type a name in the field **Display name (optional)**.
+4. Press OK. Leave the field empty to remove the name.
 
-### Pinning Items and Custom Display Names
+The option **Show pin mark** (also toggled with Alt+N) adds the word "pin" after every pinned item in the list. Turn it off if you do not want to hear it.
 
-Any item can be pinned from the right-click (or Applications key) context menu. Pinned items are never removed by the "double tap to clear" hotkey action, by the "Clear All" context menu command, or by automatic size-limit cleanup.
+### Count Display
 
-Once an item is pinned, you can edit it to give it your own short, memorable display name (for example, "Email signature" instead of the full text). The dialog list will then show that name and a character count instead of the raw copied text, making long-standing pinned items much easier to identify at a glance.
+For pinned items that have a custom name, ClipHistory can add the size of the text after the name, so you know how long the item is before you paste it. Choose the style in the **Count display** box of the dialog:
 
-<br>
+- **Character** : the name is followed by the number of characters, for example "Address 42 characters".
+- **Word** : the name is followed by the number of words, for example "Address 7 words". Words are counted with the Windows text-breaking engine when it is available, which also works for languages that do not put spaces between words, such as Thai. If it is not available, words are counted by the spaces between them.
+- **None** : only the name is shown.
 
-### Editing an Item
+The default is Character. The choice is remembered.
 
-Choosing Edit from the context menu opens a dedicated edit window containing the full text of the item. For pinned items, a Display Name field is also shown so you can set or change its custom name at the same time. Confirming with OK saves your changes back into the history immediately.
+### Edit an Item
 
-<br>
+Press **Alt+E** to open the Edit Item window. It contains the text of the item in a multi-line box, with all the text already selected. Change the text and press OK. NVDA says "Item edited". Press Cancel to leave the item unchanged.
 
-### Reordering Items
+Editing replaces the text of the item with the new text. Any formatting that was stored with the original item is not kept.
 
-Move Up and Move Down, available from the context menu, let you manually reposition an item within the history list, one place at a time, with NVDA confirming each move.
+### Reorder the List
 
-<br>
+Press **Shift+Up Arrow** or **Shift+Down Arrow** to move the selected item one place up or down. NVDA says "Moved up" or "Moved down". The new order is saved, so you can keep your most important items at the top.
 
-### Deleting Items
+When you paste or load an item that is not at the top, it is moved to the top of the list.
 
-Pressing the Delete key while an item is selected in the list, or choosing Delete from the context menu, permanently removes that single item from the history, with NVDA confirming the deletion.
+### Delete and Clear
 
-<br>
+Press **Delete** to remove the selected item. NVDA says "Deleted".
 
-### Clearing History
+To clear many items at once, you have two ways:
 
-There are two ways to clear your history, and both always leave pinned items untouched:
+1. Press Windows+V twice. All items that are not pinned are removed, and NVDA says how many were cleared, for example "Cleared 12 items". If there is nothing to remove, NVDA says "No items to clear".
+2. Open the context menu in the dialog and choose **Clear All**. All items that are not pinned are removed, and NVDA says "Cleared all non-pinned items".
 
-* **Double-tapping Windows+V** anywhere in Windows instantly clears all non-pinned items.
-* **Clear All** in the dialog's context menu does the same thing from within the Clip History window.
+Both ways also empty the Windows clipboard itself, so the last copied text is not left behind. Pinned items are always kept.
 
-<br>
+### Context Menu
 
-> **Note:** ClipHistory relies on low-level Windows clipboard APIs and is designed for use on Windows with NVDA. Very large clipboard content (over 5 MB) is automatically truncated or skipped to keep the add-on responsive.
+Open the context menu on an item with the Applications key or Shift+F10. The menu contains these commands in this order: Pin or Unpin, Move Up, Move Down, Edit, Delete, Clear All and Load to Clipboard. The shortcut keys are written next to the commands. Move Up and Move Down are not shown while a search is active. When the menu opens, the first command is selected automatically, so NVDA reads it at once.
 
-<br>
+### Quiet Pasting
+
+While an item is being pasted, NVDA's speech is turned off for a short moment so that you do not hear the screen reader read out the whole pasted text or the window changes. When the paste is complete, speech is restored and NVDA announces the name of the pasted item (the custom name, or the first line of its text, up to 100 characters). Your previous speech mode is restored automatically.
+
+### Your History Is Saved
+
+The history, the pins and the custom names are saved automatically a moment after every change, and once more when NVDA exits. Your choices for **Show pin mark**, **Enter key loads clipboard without pasting** and **Count display** are also saved. Everything is kept in the NVDA user configuration folder, in the folder ChaiChaimee, then ClipHistory. A history file from an older version of the add-on is moved to this location automatically.
 
 ## Support Me
 
@@ -131,8 +171,6 @@ If this tool has made your life easier, consider fueling the next update with a 
 
 [![Support me](https://img.shields.io/badge/Donate-Support%20Me-blue?style=for-the-badge&logo=stripe)](https://buy.stripe.com/dRm9AU1xQ3Ds22N6VK1VK01)
 
-Your support means the world. Let's build something great together.
+Your support means the world. Let's build something great together
 
-<br>
-
-&copy; 2026 Chai Chaimee NVDA Add-on Released under GNU GPL
+© 2026 Chai Chaimee NVDA Add-on Released under GNU GPL

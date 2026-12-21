@@ -1,8 +1,8 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: ClipHistory 2026.12.1\n"
+"Project-Id-Version: ClipHistory 2027.1.0\n"
 "Report-Msgid-Bugs-To: chaicm75@gmail.com\n"
-"POT-Creation-Date: 2026-11-30 14:58+0700\n"
+"POT-Creation-Date: 2026-12-14 11:32+0700\n"
 "PO-Revision-Date: \n"
 "Last-Translator: chaiBot and Malee Yamazaki\n"
 "Language-Team: Arabic\n"
@@ -12,151 +12,179 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: ChaiBot Addon\n"
 
-#: clip.py:325
+#: clip.py:587
 msgid "&Cancel"
 msgstr "&إلغاء"
 
-#: clip.py:394
+#: clip.py:684
 msgid "&Close"
 msgstr "&إغلاق"
 
-#: clip.py:324
+#: clip.py:586
 msgid "&OK"
 msgstr "&موافق"
 
-#: clip.py:392
+#: clip.py:682
 msgid "&Paste"
 msgstr "&لصق"
 
-#: clip.py:375
+#: clip.py:638
 msgid "&Search:"
 msgstr "ب&حث:"
 
-#: clip.py:480
+#: clip.py:790
 msgid "1 match"
 msgstr "مطابقة واحدة"
 
-#: clip.py:715
+#: clip.py:217
+msgid "Cannot paste here. The item is on the clipboard"
+msgstr "لا يمكن اللصق هنا. العنصر موجود في الحافظة"
+
+#: clip.py:662
+msgid "Character"
+msgstr "حرف"
+
+#: clip.py:1036
 msgid "Clear All"
 msgstr "مسح الكل"
 
-#: clip.py:691
+#: clip.py:1012
 msgid "Cleared all non-pinned items"
 msgstr "تم مسح جميع العناصر غير المثبتة"
 
-#: clipCore.py:255
+#: clipCore.py:260
 msgid "Cleared {count} items"
 msgstr "تم مسح {count} عنصر"
 
-#: clip.py:355
+#: clip.py:617
 msgid "Clip History"
 msgstr "سجل الحافظة"
 
-#: clip.py:589
+#: clip.py:930
 msgid "Could not load the item to the clipboard"
 msgstr "تعذر تحميل العنصر إلى الحافظة"
 
-#: clip.py:709
+#: clip.py:660
+msgid "Count &display:"
+msgstr "العدد والع&رض:"
+
+#: clip.py:1030
 msgid "Delete"
 msgstr "حذف"
 
-#: clip.py:621
+#: clip.py:942
 msgid "Deleted"
 msgstr "تم الحذف"
 
-#: clip.py:307
+#: clip.py:569
 msgid "Display name (optional):"
 msgstr "اسم العرض (اختياري):"
 
-#: clip.py:708
-msgid "Edit"
-msgstr "تحرير"
+#: clip.py:1029
+msgid "Edit (Alt+E)"
+msgstr "تحرير (Alt+E)"
 
-#: clip.py:632
+#: clip.py:953
 msgid "Edit Item"
 msgstr "تحرير العنصر"
 
-#: clip.py:386
-msgid "Enter key &loads clipboard without pasting"
-msgstr "مفتاح الإدخال &يحمل الحافظة دون لصق"
+#: clip.py:654
+msgid "Enter key loads clipboard without pasting"
+msgstr "مفتاح Enter يحمل الحافظة بدون لصق"
 
-#: clip.py:523
+#: clip.py:834
 msgid "Full list"
 msgstr "القائمة الكاملة"
 
-#: clip.py:644
+#: clip.py:965
 msgid "Item edited"
 msgstr "تم تحرير العنصر"
 
-#: clip.py:719
-msgid "Load to Clipboard (no paste)"
-msgstr "تحميل إلى الحافظة (بدون لصق)"
+#: clip.py:1040
+msgid "Load to Clipboard (Alt+L, no paste)"
+msgstr "تحميل إلى الحافظة (Alt+L، بدون لصق)"
 
-#: clip.py:593
+#: clip.py:935
 msgid "Loaded to clipboard"
 msgstr "تم التحميل إلى الحافظة"
 
-#: clip.py:705
-msgid "Move Down"
-msgstr "تحريك لأسفل"
+#: clip.py:1026
+msgid "Move Down (Shift+Down Arrow)"
+msgstr "التحريك لأسفل (Shift+Down Arrow)"
 
-#: clip.py:704
-msgid "Move Up"
-msgstr "تحريك لأعلى"
+#: clip.py:1025
+msgid "Move Up (Shift+Up Arrow)"
+msgstr "التحريك لأعلى (Shift+Up Arrow)"
 
-#: clip.py:680
+#: clip.py:1001
 msgid "Moved down"
 msgstr "تم التحريك لأسفل"
 
-#: clip.py:668
+#: clip.py:989
 msgid "Moved up"
 msgstr "تم التحريك لأعلى"
 
-#: clipCore.py:253
+#: clipCore.py:258
 msgid "No items to clear"
 msgstr "لا توجد عناصر لمسحها"
 
-#: clip.py:478
-#: clip.py:513
+#: clip.py:788
+#: clip.py:824
 msgid "No matches"
 msgstr "لا توجد مطابقات"
 
-#: clipCore.py:292
+#: clip.py:664
+msgid "None"
+msgstr "بلا"
+
+#: clipCore.py:297
 msgid "Opens clip history (single) clears all (double)"
 msgstr "فتح سجل الحافظة (نقرة واحدة) مسح الكل (نقرة مزدوجة)"
 
-#: clip.py:601
-msgid "Paste"
-msgstr "لصق"
+#: clip.py:1021
+msgid "Pin (Alt+P)"
+msgstr "تثبيت (Alt+P)"
 
-#: clip.py:613
-msgid "Pasted"
-msgstr "تم اللصق"
-
-#: clip.py:700
-msgid "Pin"
-msgstr "تثبيت"
-
-#: clip.py:656
+#: clip.py:977
 msgid "Pinned"
 msgstr "تم التثبيت"
 
-#: clip.py:383
+#: clip.py:649
+msgid "Show pi&n mark"
+msgstr "إظهار علامة التث&بيت"
+
+#: clip.py:1066
+msgid "Show pin mark checked"
+msgstr "علامة التثبيت محددة"
+
+#: clip.py:1066
+msgid "Show pin mark not checked"
+msgstr "علامة التثبيت غير محددة"
+
+#: clip.py:646
 msgid "Text"
 msgstr "نص"
 
-#: clip.py:315
+#: clip.py:577
 msgid "Text content:"
 msgstr "محتوى النص:"
 
-#: clip.py:700
-msgid "Unpin"
-msgstr "إلغاء التثبيت"
+#: clip.py:1021
+msgid "Unpin (Alt+P)"
+msgstr "إلغاء التثبيت (Alt+P)"
 
-#: clip.py:656
+#: clip.py:977
 msgid "Unpinned"
 msgstr "تم إلغاء التثبيت"
 
-#: clip.py:481
+#: clip.py:663
+msgid "Word"
+msgstr "الكلمة"
+
+#: clip.py:747
+msgid "pin"
+msgstr "دبوس"
+
+#: clip.py:791
 msgid "{count} matches"
 msgstr "{count} تطابق"

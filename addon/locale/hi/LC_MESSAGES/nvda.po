@@ -1,8 +1,8 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: ClipHistory 2026.12.1\n"
+"Project-Id-Version: ClipHistory 2027.1.0\n"
 "Report-Msgid-Bugs-To: chaicm75@gmail.com\n"
-"POT-Creation-Date: 2026-11-30 14:58+0700\n"
+"POT-Creation-Date: 2026-12-14 11:32+0700\n"
 "PO-Revision-Date: \n"
 "Last-Translator: chaiBot and Malee Yamazaki\n"
 "Language-Team: Hindi\n"
@@ -12,151 +12,179 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: ChaiBot Addon\n"
 
-#: clip.py:325
+#: clip.py:587
 msgid "&Cancel"
 msgstr "&रद्द करें"
 
-#: clip.py:394
+#: clip.py:684
 msgid "&Close"
 msgstr "&बंद करें"
 
-#: clip.py:324
+#: clip.py:586
 msgid "&OK"
 msgstr "&ठीक है"
 
-#: clip.py:392
+#: clip.py:682
 msgid "&Paste"
 msgstr "&पेस्ट करें"
 
-#: clip.py:375
+#: clip.py:638
 msgid "&Search:"
 msgstr "खोजें (&S):"
 
-#: clip.py:480
+#: clip.py:790
 msgid "1 match"
 msgstr "1 मिलान"
 
-#: clip.py:715
+#: clip.py:217
+msgid "Cannot paste here. The item is on the clipboard"
+msgstr "यहाँ पेस्ट नहीं कर सकते। आइटम क्लिपबोर्ड पर है"
+
+#: clip.py:662
+msgid "Character"
+msgstr "वर्ण"
+
+#: clip.py:1036
 msgid "Clear All"
 msgstr "सभी साफ़ करें"
 
-#: clip.py:691
+#: clip.py:1012
 msgid "Cleared all non-pinned items"
 msgstr "सभी पिन न किए गए आइटम हटा दिए गए"
 
-#: clipCore.py:255
+#: clipCore.py:260
 msgid "Cleared {count} items"
 msgstr "{count} आइटम हटा दिए गए"
 
-#: clip.py:355
+#: clip.py:617
 msgid "Clip History"
 msgstr "क्लिप इतिहास"
 
-#: clip.py:589
+#: clip.py:930
 msgid "Could not load the item to the clipboard"
 msgstr "आइटम को क्लिपबोर्ड पर लोड नहीं किया जा सका"
 
-#: clip.py:709
+#: clip.py:660
+msgid "Count &display:"
+msgstr "गिनती और प्रदर्शन (&d):"
+
+#: clip.py:1030
 msgid "Delete"
 msgstr "हटाएं"
 
-#: clip.py:621
+#: clip.py:942
 msgid "Deleted"
 msgstr "हटाया गया"
 
-#: clip.py:307
+#: clip.py:569
 msgid "Display name (optional):"
 msgstr "प्रदर्शन नाम (वैकल्पिक):"
 
-#: clip.py:708
-msgid "Edit"
-msgstr "संपादित करें"
+#: clip.py:1029
+msgid "Edit (Alt+E)"
+msgstr "संपादित करें (&E)"
 
-#: clip.py:632
+#: clip.py:953
 msgid "Edit Item"
 msgstr "आइटम संपादित करें"
 
-#: clip.py:386
-msgid "Enter key &loads clipboard without pasting"
-msgstr "Enter कुंजी पेस्ट किए बिना क्लिपबोर्ड लोड करती है"
+#: clip.py:654
+msgid "Enter key loads clipboard without pasting"
+msgstr "एंटर कुंजी पेस्ट किए बिना क्लिपबोर्ड लोड करती है"
 
-#: clip.py:523
+#: clip.py:834
 msgid "Full list"
 msgstr "पूरी सूची"
 
-#: clip.py:644
+#: clip.py:965
 msgid "Item edited"
 msgstr "आइटम संपादित किया गया"
 
-#: clip.py:719
-msgid "Load to Clipboard (no paste)"
-msgstr "क्लिपबोर्ड पर लोड करें (पेस्ट न करें)"
+#: clip.py:1040
+msgid "Load to Clipboard (Alt+L, no paste)"
+msgstr "क्लिपबोर्ड पर लोड करें (&L, पेस्ट नहीं)"
 
-#: clip.py:593
+#: clip.py:935
 msgid "Loaded to clipboard"
 msgstr "क्लिपबोर्ड पर लोड हो गया"
 
-#: clip.py:705
-msgid "Move Down"
-msgstr "नीचे ले जाएं"
+#: clip.py:1026
+msgid "Move Down (Shift+Down Arrow)"
+msgstr "नीचे ले जाएँ (Shift+Down Arrow)"
 
-#: clip.py:704
-msgid "Move Up"
-msgstr "ऊपर ले जाएं"
+#: clip.py:1025
+msgid "Move Up (Shift+Up Arrow)"
+msgstr "ऊपर ले जाएँ (Shift+Up Arrow)"
 
-#: clip.py:680
+#: clip.py:1001
 msgid "Moved down"
 msgstr "नीचे ले जाया गया"
 
-#: clip.py:668
+#: clip.py:989
 msgid "Moved up"
 msgstr "ऊपर ले जाया गया"
 
-#: clipCore.py:253
+#: clipCore.py:258
 msgid "No items to clear"
 msgstr "साफ़ करने के लिए कोई आइटम नहीं है"
 
-#: clip.py:478
-#: clip.py:513
+#: clip.py:788
+#: clip.py:824
 msgid "No matches"
 msgstr "कोई मिलान नहीं"
 
-#: clipCore.py:292
+#: clip.py:664
+msgid "None"
+msgstr "कोई नहीं"
+
+#: clipCore.py:297
 msgid "Opens clip history (single) clears all (double)"
 msgstr "क्लिप इतिहास खोलें (एकल) सभी साफ़ करें (डबल)"
 
-#: clip.py:601
-msgid "Paste"
-msgstr "पेस्ट करें"
+#: clip.py:1021
+msgid "Pin (Alt+P)"
+msgstr "पिन करें (&P)"
 
-#: clip.py:613
-msgid "Pasted"
-msgstr "पेस्ट किया गया"
-
-#: clip.py:700
-msgid "Pin"
-msgstr "पिन करें"
-
-#: clip.py:656
+#: clip.py:977
 msgid "Pinned"
 msgstr "पिन किया गया"
 
-#: clip.py:383
+#: clip.py:649
+msgid "Show pi&n mark"
+msgstr "पिन चिह्न दिखाएं (&n)"
+
+#: clip.py:1066
+msgid "Show pin mark checked"
+msgstr "पिन चिह्न दिखाना चुना गया है"
+
+#: clip.py:1066
+msgid "Show pin mark not checked"
+msgstr "पिन चिह्न दिखाना नहीं चुना गया है"
+
+#: clip.py:646
 msgid "Text"
 msgstr "टेक्स्ट"
 
-#: clip.py:315
+#: clip.py:577
 msgid "Text content:"
 msgstr "टेक्स्ट सामग्री:"
 
-#: clip.py:700
-msgid "Unpin"
-msgstr "पिन हटाएं"
+#: clip.py:1021
+msgid "Unpin (Alt+P)"
+msgstr "अनपिन करें (&P)"
 
-#: clip.py:656
+#: clip.py:977
 msgid "Unpinned"
 msgstr "पिन हटाया गया"
 
-#: clip.py:481
+#: clip.py:663
+msgid "Word"
+msgstr "शब्द"
+
+#: clip.py:747
+msgid "pin"
+msgstr "पिन"
+
+#: clip.py:791
 msgid "{count} matches"
 msgstr "{count} मिलान"

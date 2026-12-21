@@ -1,8 +1,8 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: ClipHistory 2026.12.1\n"
+"Project-Id-Version: ClipHistory 2027.1.0\n"
 "Report-Msgid-Bugs-To: chaicm75@gmail.com\n"
-"POT-Creation-Date: 2026-11-30 14:58+0700\n"
+"POT-Creation-Date: 2026-12-14 11:32+0700\n"
 "PO-Revision-Date: \n"
 "Last-Translator: chaiBot and Malee Yamazaki\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -12,151 +12,179 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: ChaiBot Addon\n"
 
-#: clip.py:325
+#: clip.py:587
 msgid "&Cancel"
 msgstr "&Cancelar"
 
-#: clip.py:394
+#: clip.py:684
 msgid "&Close"
 msgstr "&Fechar"
 
-#: clip.py:324
+#: clip.py:586
 msgid "&OK"
 msgstr "&OK"
 
-#: clip.py:392
+#: clip.py:682
 msgid "&Paste"
 msgstr "&Colar"
 
-#: clip.py:375
+#: clip.py:638
 msgid "&Search:"
 msgstr "Pe&squisar:"
 
-#: clip.py:480
+#: clip.py:790
 msgid "1 match"
 msgstr "1 correspondência"
 
-#: clip.py:715
+#: clip.py:217
+msgid "Cannot paste here. The item is on the clipboard"
+msgstr "Não é possível colar aqui. O item está na área de transferência"
+
+#: clip.py:662
+msgid "Character"
+msgstr "Caractere"
+
+#: clip.py:1036
 msgid "Clear All"
 msgstr "Limpar tudo"
 
-#: clip.py:691
+#: clip.py:1012
 msgid "Cleared all non-pinned items"
 msgstr "Limpos todos os itens não fixados"
 
-#: clipCore.py:255
+#: clipCore.py:260
 msgid "Cleared {count} items"
 msgstr "{count} itens limpos"
 
-#: clip.py:355
+#: clip.py:617
 msgid "Clip History"
 msgstr "Histórico da área de transferência"
 
-#: clip.py:589
+#: clip.py:930
 msgid "Could not load the item to the clipboard"
 msgstr "Não foi possível carregar o item para a área de transferência"
 
-#: clip.py:709
+#: clip.py:660
+msgid "Count &display:"
+msgstr "Con&tar e exibir:"
+
+#: clip.py:1030
 msgid "Delete"
 msgstr "Excluir"
 
-#: clip.py:621
+#: clip.py:942
 msgid "Deleted"
 msgstr "Excluído"
 
-#: clip.py:307
+#: clip.py:569
 msgid "Display name (optional):"
 msgstr "Nome de exibição (opcional):"
 
-#: clip.py:708
-msgid "Edit"
-msgstr "Editar"
+#: clip.py:1029
+msgid "Edit (Alt+E)"
+msgstr "Editar (Alt+E)"
 
-#: clip.py:632
+#: clip.py:953
 msgid "Edit Item"
 msgstr "Editar item"
 
-#: clip.py:386
-msgid "Enter key &loads clipboard without pasting"
-msgstr "Pressionar &Enter carrega a área de transferência sem colar"
+#: clip.py:654
+msgid "Enter key loads clipboard without pasting"
+msgstr "A tecla Enter carrega a área de transferência sem colar"
 
-#: clip.py:523
+#: clip.py:834
 msgid "Full list"
 msgstr "Lista completa"
 
-#: clip.py:644
+#: clip.py:965
 msgid "Item edited"
 msgstr "Item editado"
 
-#: clip.py:719
-msgid "Load to Clipboard (no paste)"
-msgstr "Carregar para a área de transferência (sem colar)"
+#: clip.py:1040
+msgid "Load to Clipboard (Alt+L, no paste)"
+msgstr "Carregar para a área de transferência (Alt+L, não cola)"
 
-#: clip.py:593
+#: clip.py:935
 msgid "Loaded to clipboard"
 msgstr "Copiado para a área de transferência"
 
-#: clip.py:705
-msgid "Move Down"
-msgstr "Mover para baixo"
+#: clip.py:1026
+msgid "Move Down (Shift+Down Arrow)"
+msgstr "Mover para baixo (Shift+Seta para baixo)"
 
-#: clip.py:704
-msgid "Move Up"
-msgstr "Mover para cima"
+#: clip.py:1025
+msgid "Move Up (Shift+Up Arrow)"
+msgstr "Mover para cima (Shift+Seta para cima)"
 
-#: clip.py:680
+#: clip.py:1001
 msgid "Moved down"
 msgstr "Movido para baixo"
 
-#: clip.py:668
+#: clip.py:989
 msgid "Moved up"
 msgstr "Movido para cima"
 
-#: clipCore.py:253
+#: clipCore.py:258
 msgid "No items to clear"
 msgstr "Sem itens para limpar"
 
-#: clip.py:478
-#: clip.py:513
+#: clip.py:788
+#: clip.py:824
 msgid "No matches"
 msgstr "Nenhuma correspondência"
 
-#: clipCore.py:292
+#: clip.py:664
+msgid "None"
+msgstr "Nenhum"
+
+#: clipCore.py:297
 msgid "Opens clip history (single) clears all (double)"
 msgstr "Abre o histórico (clique único) limpa tudo (clique duplo)"
 
-#: clip.py:601
-msgid "Paste"
-msgstr "Colar"
+#: clip.py:1021
+msgid "Pin (Alt+P)"
+msgstr "Fixar (Alt+P)"
 
-#: clip.py:613
-msgid "Pasted"
-msgstr "Colado"
-
-#: clip.py:700
-msgid "Pin"
-msgstr "Fixar"
-
-#: clip.py:656
+#: clip.py:977
 msgid "Pinned"
 msgstr "Fixado"
 
-#: clip.py:383
+#: clip.py:649
+msgid "Show pi&n mark"
+msgstr "E&xibir marca de fixação"
+
+#: clip.py:1066
+msgid "Show pin mark checked"
+msgstr "Marca de fixação exibida marcada"
+
+#: clip.py:1066
+msgid "Show pin mark not checked"
+msgstr "Marca de fixação exibida não marcada"
+
+#: clip.py:646
 msgid "Text"
 msgstr "Texto"
 
-#: clip.py:315
+#: clip.py:577
 msgid "Text content:"
 msgstr "Conteúdo do texto:"
 
-#: clip.py:700
-msgid "Unpin"
-msgstr "Desfixar"
+#: clip.py:1021
+msgid "Unpin (Alt+P)"
+msgstr "Desafixar (Alt+P)"
 
-#: clip.py:656
+#: clip.py:977
 msgid "Unpinned"
 msgstr "Desfixado"
 
-#: clip.py:481
+#: clip.py:663
+msgid "Word"
+msgstr "Palavra"
+
+#: clip.py:747
+msgid "pin"
+msgstr "fixar"
+
+#: clip.py:791
 msgid "{count} matches"
 msgstr "{count} correspondências"
